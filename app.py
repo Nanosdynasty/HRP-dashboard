@@ -515,6 +515,44 @@ def _latest_npp_stock_snapshot() -> Dict[str, Any]:
         }
 
 
+def _npp_quarterly_stock_and_plants(npp_daily_coal: pd.DataFrame) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str | None]:
+    """Return daily national-stock quarterly averages and the latest plant rows."""
+    quarterly: list[dict[str, Any]] = []
+    if not npp_daily_coal.empty and {"date", "coal_stock_000t"}.issubset(npp_daily_coal.columns):
+        daily = npp_daily_coal.copy()
+        daily["date"] = pd.to_datetime(daily["date"], errors="coerce")
+        daily["coal_stock_000t"] = pd.to_numeric(daily["coal_stock_000t"], errors="coerce")
+        daily = daily.dropna(subset=["date", "coal_stock_000t"])
+        if not daily.empty:
+            daily["period"] = daily["date"].dt.to_period("Q").astype(str)
+            grouped = daily.groupby("period", sort=True)
+            quarterly = [{"period": str(period), "avg_stock_000t": round(float(rows["coal_stock_000t"].mean()), 2),
+                          "observed_days": int(rows["coal_stock_000t"].count()),
+                          "last_observation": rows["date"].max().strftime("%Y-%m-%d"), "status": "NPP reported"}
+                         for period, rows in grouped]
+    plants: list[dict[str, Any]] = []
+    plant_path = INDIA_COAL_CANONICAL_DIR / "npp_daily_coal_plants_master.csv"
+    if plant_path.exists():
+        try:
+            frame = pd.read_csv(plant_path, low_memory=False)
+            for column in ("actual_stock_000t", "stock_days", "capacity_mw", "daily_req_000t"):
+                if column in frame:
+                    frame[column] = pd.to_numeric(frame[column], errors="coerce")
+            frame["date"] = pd.to_datetime(frame.get("date"), errors="coerce")
+            valid = frame.dropna(subset=["date", "actual_stock_000t"])
+            valid = valid[~valid["station"].astype(str).str.contains("total|grand|plant category|plants based|plants designed", case=False, na=False)]
+            if not valid.empty:
+                latest = valid["date"].max()
+                selected = valid[valid["date"] == latest].sort_values(["state", "station"], na_position="last")
+                for row in selected.itertuples():
+                    plants.append({"date": latest.strftime("%Y-%m-%d"), "state": str(getattr(row, "state", "") or "—"),
+                                   "genco": str(getattr(row, "genco", "") or "—"), "mode": str(getattr(row, "mode", "") or "—"),
+                                   "station": str(getattr(row, "station", "") or "—"),
+                                   "capacity_mw": getattr(row, "capacity_mw", None), "daily_req_000t": getattr(row, "daily_req_000t", None),
+                                   "actual_stock_000t": getattr(row, "actual_stock_000t", None), "stock_days": getattr(row, "stock_days", None)})
+        except (OSError, ValueError, pd.errors.ParserError):
+            plants = []
+    return quarterly, plants, (plants[0]["date"] if plants else None)
 def _series_trend(frame: pd.DataFrame, key: str, unit: str = "") -> Dict[str, Any]:
     if key not in frame or "period" not in frame:
         values = pd.DataFrame()
@@ -584,6 +622,7 @@ def _coal_dashboard_payload(
         )
     else:
         npp_stock_monthly = pd.DataFrame()
+    npp_stock_quarterly, npp_station_plants, npp_station_plants_date = _npp_quarterly_stock_and_plants(npp_daily_coal)
     quality = _dashboard_quality()
     sources = {
         "coal": {"title": "Ministry of Coal — Monthly Statistics at a Glance", "url": "https://coal.gov.in/public-information/monthly-statistics-at-glance"},
@@ -827,6 +866,9 @@ def _coal_dashboard_payload(
             {"id": "station-stock-cover", "title": "Latest station stock-cover distribution", "subtitle": f"NPP observation {station_stock.get('date') or 'date unavailable'}; counts are separate from the daily national stock-tonne series", "x_label": "Stock-cover band", "y_label": "Stations", "type": "column", "rows": station_stock["rows"], "series": [
                 {"key": "station_count", "label": "Stations", "color": "#2f8f56"},
             ]},
+            {"id": "station-stock-quarterly", "title": "Average power-station stock by quarter", "subtitle": "National power-station coal stock averaged across reported daily observations; compare quarters across years", "x_label": "Quarter", "y_label": "Average stock (000 tonnes)", "type": "line", "rows": npp_stock_quarterly, "series": [
+                {"key": "avg_stock_000t", "label": "Average stock", "color": "#8b5a2b"},
+            ]},
         ]
         latest = frame.iloc[-1].to_dict() if not frame.empty else {}
         latest_stock_frame = annual_all.dropna(subset=["closing_stock_mt"]) if "closing_stock_mt" in annual_all else pd.DataFrame()
@@ -840,7 +882,7 @@ def _coal_dashboard_payload(
             {"label": "Station stock cover", "value": sum(float(row.get("station_count") or 0) for row in station_stock["rows"]) if station_stock["rows"] else None, "display": None if station_stock["rows"] else "Unavailable", "unit": "stations", "detail": f"NPP observation {station_stock.get('date') or 'unavailable'}"},
         ]
         tab_sources = [sources["directory"]]
-        availability = {"start": str(npp_stock_monthly.period.min()) if not npp_stock_monthly.empty else (str(frame.period.min()) if not frame.empty else None), "end": str(npp_stock_monthly.period.max()) if not npp_stock_monthly.empty else (str(frame.period.max()) if not frame.empty else None), "grain": frequency, "status": "NPP daily stock master plus Ministry flows", "limitation": "The supplied NPP daily national coal master provides month-end stock through its latest date. Station stock cover is a latest dated distribution. Ministry pit-head closing tonnes remain annual and are shown separately."}
+        availability = {"start": str(npp_stock_monthly.period.min()) if not npp_stock_monthly.empty else (str(frame.period.min()) if not frame.empty else None), "end": str(npp_stock_monthly.period.max()) if not npp_stock_monthly.empty else (str(frame.period.max()) if not frame.empty else None), "grain": frequency, "status": "NPP daily stock master plus Ministry flows", "limitation": "Quarterly station stock is the mean of reported daily national stock observations. The latest plant list is a dated NPP release; station stock cover is a separate latest distribution. Ministry pit-head closing tonnes remain annual and are shown separately."}
 
     if tab == "overview":
         # Keep overview chart rows in the same payload used by workbook exports.
@@ -974,6 +1016,7 @@ def _coal_dashboard_payload(
         "focus_options": [{"id": item[0], "label": item[1]} for item in focus_options[tab]],
         "available_range": availability, "kpis": kpis, "charts": charts,
         "columns": list(frame.columns), "rows": _json_records(frame), "sources": tab_sources,
+        "station_plants": npp_station_plants if tab == "stocks" else [], "station_plants_date": npp_station_plants_date if tab == "stocks" else None,
         "coverage_by_dataset": coverage_by_dataset, "latest": {"station_stock_cover": station_stock, "pit_head_closing_stock_mt": (coverage_by_dataset["pit_head_stocks"].get("latest_observation"))},
         "trend_summary": trend_summary, "provenance": provenance,
         "quality": {"generated_at": quality.get("generated_at"), "missing_values_retained": True,
