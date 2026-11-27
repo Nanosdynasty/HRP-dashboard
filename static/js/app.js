@@ -270,7 +270,7 @@ async function init() {
     populateRoutePortSearch();
   }
   if (window.hrpCan?.('voyage_distance')) await loadRiskZones();
-  const mode=['ports','voyage-analysis','port-activity','energy','coal','commodities','news','weather','rivers'].find(mode=>window.hrpModeAllowed?.(mode));
+  const mode=['ports','voyage-analysis','port-activity','berthing-status','energy','coal','commodities','news','weather','rivers'].find(mode=>window.hrpModeAllowed?.(mode));
   if(mode) activateMode(mode);
   else setStatus('Your account has no workspace grants. Contact the owner to request section access.');
 }
@@ -661,6 +661,7 @@ function activateMode(mode) {
   const newsOnly = mode === "news";
   document.getElementById("voyage-analysis-surface").hidden = mode !== "voyage-analysis";
   document.getElementById("port-activity-surface").hidden = mode !== "port-activity";
+  document.getElementById("berthing-status-surface").hidden = mode !== "berthing-status";
   if (!riverOnly && state.riverLayer && state.map.hasLayer(state.riverLayer)) {
     state.map.removeLayer(state.riverLayer);
   }
@@ -722,6 +723,12 @@ function activateMode(mode) {
     document.querySelector(".map-topbar").hidden = true;
     document.querySelector(".map-key").hidden = true;
     window.openAnalystWorkspace?.(mode);
+  }
+  if (mode === "berthing-status") {
+    document.getElementById("map").hidden = true;
+    document.querySelector(".map-topbar").hidden = true;
+    document.querySelector(".map-key").hidden = true;
+    window.loadBerthingStatus?.();
   }
 }
 
@@ -4494,6 +4501,17 @@ async function showPortCard(port) {
     if (window.openNewsIntelligence) window.openNewsIntelligence(detail.name);
   });
   document.getElementById("port-card-content").appendChild(newsButton);
+  if (window.hrpCan?.('berthing_status')) {
+    const berthButton = document.createElement("button");
+    berthButton.textContent = "Open Vessel Berthing Status";
+    berthButton.className = "secondary-button";
+    berthButton.addEventListener("click", () => {
+      document.getElementById("berthing-port").value = detail.name || "";
+      activateMode("berthing-status");
+      closePortCard();
+    });
+    document.getElementById("port-card-content").appendChild(berthButton);
+  }
 }
 
 function renderPortBerthDetails(info) {

@@ -57,6 +57,7 @@ except ImportError:
     # loading becomes available after requirements.txt is installed.
     pass
 DATA_DIR = BASE_DIR / "data"
+BERTHING_DATA_DIR = DATA_DIR / "berthing_status"
 # Hosted deployments can point this at a persistent mounted disk. Local
 # development keeps the existing repository-local uploads directory.
 UPLOAD_DIR = Path(
@@ -3410,6 +3411,46 @@ async def countries_by_capacity(tracker_id: str):
 
 def _csv_values(value: Optional[str]) -> List[str]:
     return [part.strip() for part in (value or "").split(",") if part.strip()]
+
+
+def _berthing_json(name: str) -> dict[str, Any]:
+    path = BERTHING_DATA_DIR / name
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+@app.get("/api/berthing-status")
+def berthing_status(
+    port: str | None = None, status: str | None = None,
+    evidence: str | None = None, q: str | None = None,
+):
+    """Return the reviewed berthing snapshot with explicit evidence labels."""
+    official = _berthing_json("vessels.json")
+    official_rows = list(official.get("vessels") or [])
+    supplements = []
+    for filename, label in (("v-ocean-ports.json", "Third-party addition/fallback"), ("adani-ports.json", "Third-party addition/fallback")):
+        for row in (_berthing_json(filename).get("vessels") or []):
+            supplements.append({**row, "evidence_type": row.get("evidence_type") or label})
+    rows = []
+    for row in official_rows:
+        rows.append({**row, "berth": row.get("berth") or row.get("berth_no"), "eta": row.get("eta") or row.get("arrival_date"), "etc": row.get("etc") or row.get("etc_etd"), "evidence_type": row.get("evidence_type") or "Official reported"})
+    rows.extend([{**row, "berth": row.get("berth") or row.get("berth_no"), "eta": row.get("eta") or row.get("arrival_date"), "etc": row.get("etc") or row.get("etc_etd")} for row in supplements])
+    def matches(row):
+        hay = " ".join(str(row.get(key) or "") for key in ("port_name", "terminal", "berth", "vessel_name", "imo", "mmsi")).lower()
+        return (not port or port.lower() in str(row.get("port_name") or "").lower()) and (not status or status.lower() in str(row.get("vessel_status") or "").lower()) and (not evidence or evidence.lower() in str(row.get("evidence_type") or "").lower()) and (not q or q.lower() in hay)
+    rows = [row for row in rows if matches(row)]
+    source_status = _berthing_json("official-source-status.json")
+    return {"generated_at": official.get("generated_at"), "rows": rows, "ports": source_status.get("ports") or [], "feeds": source_status.get("feeds") or [], "coverage": {"official_rows": len(official_rows), "supplemental_rows": len(supplements), "matched_rows": len(rows), "status": "source-labelled snapshot"}, "limitations": "Official line-ups are primary. AIS position is not treated as confirmed berth occupancy; unavailable or stale ports remain labelled in source status."}
+
+
+@app.get("/api/berthing-status/export")
+def berthing_status_export(port: str | None = None, status: str | None = None, evidence: str | None = None, q: str | None = None):
+    payload = berthing_status(port=port, status=status, evidence=evidence, q=q)
+    fields = ["port_name", "terminal", "berth", "vessel_name", "imo", "mmsi", "vessel_status", "eta", "etc", "evidence_type", "source_name", "source_url", "report_date"]
+    output = io.StringIO(); writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore"); writer.writeheader(); writer.writerows(payload["rows"])
+    return Response(content=output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=berthing-status.csv"})
 
 
 @app.get("/api/ports")

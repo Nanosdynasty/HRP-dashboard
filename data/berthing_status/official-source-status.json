@@ -1,0 +1,1273 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-03T18:11:54.186272+05:30",
+  "stale_after_days": 1,
+  "ports": [
+    {
+      "port_name": "Paradip Port",
+      "authority": "Paradip Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://paradipport.gov.in/traffic/",
+      "selected_url": "https://paradipport.gov.in/traffic/",
+      "report_date": "2026-11-03",
+      "retrieved_at": null,
+      "status": "loaded",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 55,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Mundra Port",
+      "authority": "Adani Ports",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/mundra-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/mundra-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:25.511044+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:25.511044+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 5,
+        "expected": 4,
+        "sailed": 2
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 16,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Krishnapatnam Port",
+      "authority": "Adani Krishnapatnam Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/krishnapatnam-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/krishnapatnam-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:27.377809+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:27.377809+05:30",
+      "freshness_basis": "live official page; publication date unverified",
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 10,
+        "expected": 8,
+        "sailed": 0
+      },
+      "freshness_status": "unverified",
+      "age_days": null,
+      "official_record_count": 20,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Dhamra Port",
+      "authority": "Dhamra Port Company",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/dhamra-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/dhamra-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:30.609356+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:30.609356+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 0
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 5,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "authority": "Deendayal Port Authority / Adani Tuna Terminal",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.deendayalport.gov.in/berthing-status",
+      "selected_url": "https://www.deendayalport.gov.in/berthing-status",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T13:01:43.822534+05:30",
+      "status": "loaded",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 18,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Hazira Port",
+      "authority": "Adani Hazira Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/hazira-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/hazira-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:37.888813+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:37.888813+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 5,
+        "expected": 3,
+        "sailed": 0
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 10,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Dahej Port",
+      "authority": "Adani Petronet Dahej Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:41.205757+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:41.205757+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 2,
+        "sailed": 1
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 4,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Haldia Port (SMPK)",
+      "authority": "Syama Prasad Mookerjee Port",
+      "source_type": "third-party-fallback",
+      "refresh_adapter_status": "pending",
+      "primary_url": "https://smportkolkata.shipping.gov.in/smpk/hld/en/berth-position/",
+      "selected_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/haldia-port",
+      "report_date": null,
+      "retrieved_at": null,
+      "status": "source-unavailable",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "date-unavailable",
+      "age_days": null,
+      "official_record_count": 0,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Mormugao Port",
+      "authority": "Mormugao Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://mormugaoport.gov.in/business/port-operation-web",
+      "selected_url": "https://mormugaoport.gov.in/business/port-operation-web",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T11:36:15.583225+05:30",
+      "status": "source_unavailable",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": {
+        "working-waiting": 3,
+        "nonworking": 2,
+        "expected": 6
+      },
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 8,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "authority": "Kamarajar Port Limited",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.kamarajarport.in/vessels-in-port",
+      "selected_url": "https://www.kamarajarport.in/vessels-in-port",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T11:22:03.440505+05:30",
+      "status": "loaded",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "date-unavailable",
+      "age_days": null,
+      "official_record_count": 6,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Chennai Port",
+      "authority": "Chennai Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "pending",
+      "primary_url": "https://www.chennaiport.gov.in/vessel-at-berth",
+      "selected_url": "https://www.chennaiport.gov.in/vessel-at-berth",
+      "report_date": "2026-10-27",
+      "retrieved_at": null,
+      "status": "loaded",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "older-report",
+      "age_days": 7,
+      "official_record_count": 2,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-10-27"
+    },
+    {
+      "port_name": "Gangavaram Port",
+      "authority": "Adani Gangavaram Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/gangavaram-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/gangavaram-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:45.878946+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:45.878946+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 4,
+        "expected": 3,
+        "sailed": 3
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 15,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Kakinada Port",
+      "authority": "Kakinada Seaports",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://kakinadaseaports.in/?page_id=64",
+      "selected_url": "https://kakinadaseaports.in/?page_id=64",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T12:49:48.297065+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T12:49:48.297065+05:30",
+      "freshness_basis": "Date printed in official schedule image; manually reviewed transcription",
+      "section_counts": {
+        "Working at Berth": 3,
+        "Waiting at Anchorage": 0,
+        "Expected Vessel": 8
+      },
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 11,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Karaikal Port",
+      "authority": "Adani Karaikal Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:47.325176+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:47.325176+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 0,
+        "expected": 2,
+        "sailed": 0
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 4,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "Pipavav Port",
+      "authority": "APM Terminals Pipavav",
+      "source_type": "third-party-fallback",
+      "refresh_adapter_status": "pending",
+      "primary_url": "https://www.apmterminals.com/en/pipavav/practical-information/timetables-and-schedule",
+      "selected_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/pipavav-port",
+      "report_date": null,
+      "retrieved_at": null,
+      "status": "source-unavailable",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "date-unavailable",
+      "age_days": null,
+      "official_record_count": 0,
+      "fallback_reason": "Official public schedule is liner/container-oriented and does not provide an equivalent dry-bulk line-up.",
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "JSW Dharamtar Port",
+      "authority": "JSW Infrastructure",
+      "source_type": "third-party-fallback",
+      "refresh_adapter_status": "pending",
+      "primary_url": "https://www.jsw.in/infrastructure",
+      "selected_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dharamtar-port",
+      "report_date": null,
+      "retrieved_at": null,
+      "status": "source-unavailable",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "date-unavailable",
+      "age_days": null,
+      "official_record_count": 0,
+      "fallback_reason": "No public official daily vessel line-up located.",
+      "last_successful_official_snapshot": null
+    },
+    {
+      "port_name": "New Mangalore Port",
+      "authority": "New Mangalore Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://newmangaloreport.gov.in/daily-vessel-position",
+      "selected_url": "https://newmangaloreport.gov.in/daily-vessel-position",
+      "report_date": "2026-11-02",
+      "retrieved_at": "2026-11-03T14:10:27.488385+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T14:10:27.488385+05:30",
+      "freshness_basis": "PDF operation-meeting heading",
+      "section_counts": {
+        "Working at Berth": 2,
+        "Waiting at Anchorage": 0,
+        "Expected Vessel": 4
+      },
+      "freshness_status": "previous-day-report",
+      "age_days": 1,
+      "official_record_count": 6,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-02"
+    },
+    {
+      "port_name": "Visakhapatnam Port",
+      "authority": "Visakhapatnam Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://vpt.shipping.gov.in/Template/navigateTemplate/gnt/QmVydGhz",
+      "selected_url": "https://vpt.shipping.gov.in/Template/navigateTemplate/gnt/QmVydGhz",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T12:53:06.201931+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T12:53:06.201931+05:30",
+      "freshness_basis": "PDF heading confirmed against official index",
+      "section_counts": {
+        "Working at Berth": 8,
+        "Waiting at Anchorage": 6,
+        "Expected Vessel": 14
+      },
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 28,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "authority": "V.O. Chidambaranar Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "selected_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T13:01:49.295868+05:30",
+      "status": "loaded",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 8,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Mumbai Port",
+      "authority": "Mumbai Port Authority",
+      "source_type": "official-authority",
+      "refresh_adapter_status": "pending",
+      "primary_url": "https://mumbaiport.gov.in/show_content.php?lang=1&level=1&ls_id=93&lid=93",
+      "selected_url": "https://mumbaiport.gov.in/showfile.php?lang=1&level=2&ls_id=575&lid=92",
+      "report_date": "2026-11-03",
+      "retrieved_at": null,
+      "status": "partial",
+      "last_successful_check": null,
+      "freshness_basis": null,
+      "section_counts": null,
+      "freshness_status": "fresh",
+      "age_days": 0,
+      "official_record_count": 0,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": "2026-11-03"
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "authority": "Adani Gopalpur Port",
+      "source_type": "official-terminal",
+      "refresh_adapter_status": "active",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "selected_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:48.686921+05:30",
+      "status": "loaded",
+      "last_successful_check": "2026-11-03T18:11:48.686921+05:30",
+      "freshness_basis": "recent official sailed event",
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 1
+      },
+      "freshness_status": "fresh",
+      "age_days": null,
+      "official_record_count": 3,
+      "fallback_reason": null,
+      "last_successful_official_snapshot": null
+    }
+  ],
+  "feeds": [
+    {
+      "port_name": "Visakhapatnam Port",
+      "source_type": "official-authority",
+      "source_url": "https://vpt.shipping.gov.in/admin_assets/uploads/1793500731_Berthing_Programme_Working__Expected_Vessels_85.pdf",
+      "report_date": "2026-11-01",
+      "retrieved_at": null,
+      "status": "loaded",
+      "record_count": null,
+      "section_counts": null,
+      "sections": null,
+      "note": "Official 06:00 berthing programme; dry-bulk working, roads and expected vessels normalized.",
+      "source_scope": null
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "source_type": "official-authority",
+      "source_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "report_date": "2026-11-01",
+      "retrieved_at": null,
+      "status": "source_unavailable",
+      "record_count": null,
+      "section_counts": null,
+      "sections": null,
+      "note": "Official portal reports 27 active, 6 waiting and 12 expected, but its current vessel-position document is not publicly retrievable. No vessel names have been invented.",
+      "source_scope": null
+    },
+    {
+      "port_name": "Mumbai Port",
+      "source_type": "official-authority",
+      "source_url": "https://mumbaiport.gov.in/showfile.php?lang=1&level=2&ls_id=575&lid=92",
+      "report_date": "2026-11-03",
+      "retrieved_at": null,
+      "status": "partial",
+      "record_count": null,
+      "section_counts": null,
+      "sections": null,
+      "note": "The official 03 November 07:30 Indira Dock berth report was checked. Its listed cargoes are project cargo, aluminium ingots, machinery and bagged pigeon peas; none is a confirmed dry-bulk call. The tanker report is a separate 2024 document. Princess/Victoria Dock coverage is still under review.",
+      "source_scope": null
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "source_type": "official-authority",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "report_date": "2026-10-28",
+      "retrieved_at": null,
+      "status": "stale",
+      "record_count": null,
+      "section_counts": null,
+      "sections": null,
+      "note": "Official live schedule still displays two berthed dry-cargo vessels with 28 October departure times; retained with a stale warning.",
+      "source_scope": null
+    },
+    {
+      "port_name": "Mundra Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/mundra-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:25.511044+05:30",
+      "status": "loaded",
+      "record_count": 16,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 5,
+        "expected": 4,
+        "sailed": 2
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Krishnapatnam Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/krishnapatnam-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:27.377809+05:30",
+      "status": "loaded",
+      "record_count": 20,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 10,
+        "expected": 8,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Dhamra Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/dhamra-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:30.609356+05:30",
+      "status": "loaded",
+      "record_count": 5,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/tuna-terminal/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:34.740601+05:30",
+      "status": "loaded",
+      "record_count": 3,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Hazira Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/hazira-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:37.888813+05:30",
+      "status": "loaded",
+      "record_count": 10,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 5,
+        "expected": 3,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Dahej Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:41.205757+05:30",
+      "status": "loaded",
+      "record_count": 4,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 2,
+        "sailed": 1
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Mormugao Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/murmugao--terminal/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:44.158421+05:30",
+      "status": "loaded",
+      "record_count": 1,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Gangavaram Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/gangavaram-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:45.878946+05:30",
+      "status": "loaded",
+      "record_count": 15,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 4,
+        "expected": 3,
+        "sailed": 3
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Karaikal Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:47.325176+05:30",
+      "status": "loaded",
+      "record_count": 4,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 0,
+        "expected": 2,
+        "sailed": 0
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "source_type": "official-terminal",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T18:11:48.686921+05:30",
+      "status": "loaded",
+      "record_count": 3,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 0,
+        "expected": 0,
+        "sailed": 1
+      },
+      "sections": null,
+      "note": "",
+      "source_scope": null
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "source_type": "official-authority",
+      "source_url": "https://www.kamarajarport.in/vessels-in-port",
+      "report_date": "",
+      "retrieved_at": "2026-11-03T11:22:03.440505+05:30",
+      "status": "loaded",
+      "record_count": 6,
+      "section_counts": null,
+      "sections": [
+        {
+          "section": "in-port",
+          "url": "https://www.kamarajarport.in/vessels-in-port",
+          "record_count": 3,
+          "last_modified": null
+        },
+        {
+          "section": "anchorage",
+          "url": "https://www.kamarajarport.in/vessels-in-port/vessels-waiting-anchorage",
+          "record_count": 2,
+          "last_modified": null
+        },
+        {
+          "section": "expected",
+          "url": "https://www.kamarajarport.in/vessels-in-port/vessels-expected",
+          "record_count": 1,
+          "last_modified": null
+        }
+      ],
+      "note": "The source page does not state a calendar snapshot date; vessel arrival and sailing dates cannot verify freshness.",
+      "source_scope": null
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "source_type": "official-authority",
+      "source_url": "https://www.deendayalport.gov.in/berthing-status",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T13:01:43.822534+05:30",
+      "status": "loaded",
+      "record_count": 18,
+      "section_counts": null,
+      "sections": [
+        {
+          "section": "berthing-movements",
+          "record_count": 18,
+          "url": "https://www.deendayalport.gov.in/uploads/20261102_PROGRAM_FOR_03_11_2026_d23bd87fee.pdf"
+        }
+      ],
+      "note": null,
+      "source_scope": null
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "source_type": "official-authority",
+      "source_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T13:01:49.295868+05:30",
+      "status": "loaded",
+      "record_count": 8,
+      "section_counts": null,
+      "sections": [
+        {
+          "section": "performance of vessels",
+          "record_count": 6,
+          "report_date": "2026-11-02",
+          "url": "https://www.vocport.gov.in/api/files/home-management/vessel-position/vessel-position-1793676063490-985263136.pdf",
+          "sha256": "e717a1f61de9cb07ed3350633ede7d4823a0f2e53923d8b7c1549837f8d5cbed"
+        },
+        {
+          "section": "daily vessel waiting",
+          "record_count": 1,
+          "report_date": "2026-11-03",
+          "url": "https://www.vocport.gov.in/api/files/home-management/vessel-position/vessel-position-1793676079650-169624440.pdf",
+          "sha256": "8ccbe6b2e89ae67b30bff0fc68d862929a0fa8d8277519143b5213e040cb6a29"
+        },
+        {
+          "section": "daily vessel expected",
+          "record_count": 1,
+          "report_date": "2026-11-03",
+          "url": "https://www.vocport.gov.in/api/files/home-management/vessel-position/vessel-position-1793676102520-496188680.pdf",
+          "sha256": "b32e39d6356d32881246a6c2e45a6a5f211c1c97dbaa025d41690afab34943d4"
+        }
+      ],
+      "note": null,
+      "source_scope": null
+    },
+    {
+      "port_name": "Mormugao Port",
+      "source_type": "official-authority",
+      "source_url": "https://mormugaoport.gov.in/business/port-operation-web",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T11:36:15.583225+05:30",
+      "status": "source_unavailable",
+      "record_count": 8,
+      "section_counts": {
+        "working-waiting": 3,
+        "nonworking": 2,
+        "expected": 6
+      },
+      "sections": [
+        {
+          "section": "working-waiting",
+          "source_url": "https://mormugaoport.gov.in/portoperation/portoperation-document/1793676339449258.pdf",
+          "listed_date": "2026-11-03",
+          "report_date": "2026-11-02",
+          "date_basis": "PDF as-on heading",
+          "sha256": "c6af9fdcb25360236fb896ceaab3a28fd4aa6ae3971f0806aa124102ec1a8d72",
+          "record_count": 3
+        },
+        {
+          "section": "nonworking",
+          "source_url": "https://mormugaoport.gov.in/portoperation/portoperation-document/1793676357173513.pdf",
+          "listed_date": "2026-11-03",
+          "report_date": "2026-11-03",
+          "date_basis": "authority document listing",
+          "sha256": "ce9619b32ed7922d25e3a6a1b38a2c68c97c54c729656df01a0218f94976c6ed",
+          "record_count": 2
+        },
+        {
+          "section": "expected",
+          "source_url": "https://mormugaoport.gov.in/portoperation/portoperation-document/1793676374779760.pdf",
+          "listed_date": "2026-11-03",
+          "report_date": "2026-11-03",
+          "date_basis": "authority document listing",
+          "sha256": "6669fe60595163fadeab9517daf71ae1276b2f4d8ee80306f7f38a383711811e",
+          "record_count": 6
+        }
+      ],
+      "note": "Official refresh failed: <urlopen error timed out>",
+      "source_scope": null
+    },
+    {
+      "port_name": "Kakinada Port",
+      "source_type": "official-terminal",
+      "source_url": "https://kakinadaseaports.in/?page_id=64",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T12:49:48.297065+05:30",
+      "status": "loaded",
+      "record_count": 11,
+      "section_counts": {
+        "Working at Berth": 3,
+        "Waiting at Anchorage": 0,
+        "Expected Vessel": 8
+      },
+      "sections": null,
+      "note": "Image schedule transcribed and checked against the 3 November official publication. Automated OCR is enabled for later reports.",
+      "source_scope": null
+    },
+    {
+      "port_name": "Visakhapatnam Port",
+      "source_type": "official-authority",
+      "source_url": "https://vpt.shipping.gov.in/Template/navigateTemplate/gnt/QmVydGhz",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T12:53:06.201931+05:30",
+      "status": "loaded",
+      "record_count": 28,
+      "section_counts": {
+        "Working at Berth": 8,
+        "Waiting at Anchorage": 6,
+        "Expected Vessel": 14
+      },
+      "sections": null,
+      "note": null,
+      "source_scope": null
+    },
+    {
+      "port_name": "New Mangalore Port",
+      "source_type": "official-authority",
+      "source_url": "https://newmangaloreport.gov.in/daily-vessel-position",
+      "report_date": "2026-11-02",
+      "retrieved_at": "2026-11-03T14:10:27.488385+05:30",
+      "status": "loaded",
+      "record_count": 6,
+      "section_counts": {
+        "Working at Berth": 2,
+        "Waiting at Anchorage": 0,
+        "Expected Vessel": 4
+      },
+      "sections": null,
+      "note": null,
+      "source_scope": null
+    },
+    {
+      "port_name": "Paradip Port",
+      "source_type": "official-authority",
+      "source_url": null,
+      "report_date": "2026-11-03",
+      "status": "loaded",
+      "record_count": 55
+    },
+    {
+      "port_name": "Paradip Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/paradip-port",
+      "report_date": "2026-09-21",
+      "retrieved_at": "2026-11-03T18:11:51.639888+05:30",
+      "status": "stale",
+      "record_count": 29,
+      "rejected_count": 29,
+      "section_counts": {
+        "berth": 7,
+        "anchorage": 4,
+        "expected": 18
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "paradip-port"
+    },
+    {
+      "port_name": "Mundra Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/mundra-port-india",
+      "report_date": "2026-10-30",
+      "retrieved_at": "2026-11-03T18:11:51.640306+05:30",
+      "status": "stale",
+      "record_count": 15,
+      "rejected_count": 15,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 3,
+        "expected": 8
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "mundra-port-india"
+    },
+    {
+      "port_name": "Krishnapatnam Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/krishnapatnam-port",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T18:11:51.640797+05:30",
+      "status": "loaded",
+      "record_count": 14,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 5,
+        "expected": 6
+      },
+      "note": null,
+      "source_scope": "krishnapatnam-port"
+    },
+    {
+      "port_name": "Dhamra Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dhamra-port",
+      "report_date": "2026-09-25",
+      "retrieved_at": "2026-11-03T18:11:51.641347+05:30",
+      "status": "stale",
+      "record_count": 6,
+      "rejected_count": 6,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 5
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "dhamra-port"
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/kandla-port-deendayal-port-india",
+      "report_date": "2026-11-02",
+      "retrieved_at": "2026-11-03T18:11:51.641751+05:30",
+      "status": "loaded",
+      "record_count": 58,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 24,
+        "anchorage": 25,
+        "expected": 9
+      },
+      "note": null,
+      "source_scope": "kandla-port-deendayal-port-india"
+    },
+    {
+      "port_name": "Hazira Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/hazira-port-essar-terminal",
+      "report_date": "2026-10-02",
+      "retrieved_at": "2026-11-03T18:11:51.642569+05:30",
+      "status": "stale",
+      "record_count": 8,
+      "rejected_count": 8,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 2,
+        "expected": 4
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "hazira-port-essar-terminal"
+    },
+    {
+      "port_name": "Hazira Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/hazira-port-adani-terminal",
+      "report_date": "2026-10-01",
+      "retrieved_at": "2026-11-03T18:11:52.380266+05:30",
+      "status": "stale",
+      "record_count": 10,
+      "rejected_count": 10,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 8,
+        "expected": 0
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "hazira-port-adani-terminal"
+    },
+    {
+      "port_name": "Dahej Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dahej-port-adani-terminal",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T18:11:52.398709+05:30",
+      "status": "loaded",
+      "record_count": 7,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "note": null,
+      "source_scope": "dahej-port-adani-terminal"
+    },
+    {
+      "port_name": "Dahej Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dahej-port-dhil-terminal",
+      "report_date": null,
+      "retrieved_at": "2026-11-03T18:11:52.429798+05:30",
+      "status": "error",
+      "record_count": 0,
+      "rejected_count": null,
+      "section_counts": {},
+      "note": "report date missing from sheet heading",
+      "source_scope": "dahej-port-dhil-terminal"
+    },
+    {
+      "port_name": "Haldia Port (SMPK)",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/haldia-port",
+      "report_date": "2026-10-24",
+      "retrieved_at": "2026-11-03T18:11:52.441357+05:30",
+      "status": "stale",
+      "record_count": 21,
+      "rejected_count": 21,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 10,
+        "expected": 7
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "haldia-port"
+    },
+    {
+      "port_name": "Mormugao Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/goa-port-mormugao",
+      "report_date": "2026-10-24",
+      "retrieved_at": "2026-11-03T18:11:52.473928+05:30",
+      "status": "stale",
+      "record_count": 6,
+      "rejected_count": 6,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 1
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "goa-port-mormugao"
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/ennor-kamrajar-port",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T18:11:52.477936+05:30",
+      "status": "loaded",
+      "record_count": 10,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "note": null,
+      "source_scope": "ennor-kamrajar-port"
+    },
+    {
+      "port_name": "Chennai Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/chennai-port",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T18:11:52.980248+05:30",
+      "status": "loaded",
+      "record_count": 4,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 3
+      },
+      "note": null,
+      "source_scope": "chennai-port"
+    },
+    {
+      "port_name": "Gangavaram Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/gangavaram-port",
+      "report_date": "2026-10-06",
+      "retrieved_at": "2026-11-03T18:11:52.995881+05:30",
+      "status": "stale",
+      "record_count": 8,
+      "rejected_count": 8,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 0,
+        "expected": 5
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "gangavaram-port"
+    },
+    {
+      "port_name": "Kakinada Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/kakinada-port",
+      "report_date": "2026-09-30",
+      "retrieved_at": "2026-11-03T18:11:53.009036+05:30",
+      "status": "stale",
+      "record_count": 8,
+      "rejected_count": 8,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 1,
+        "expected": 3
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "kakinada-port"
+    },
+    {
+      "port_name": "Karaikal Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/karaikal-port",
+      "report_date": "2026-11-03",
+      "retrieved_at": "2026-11-03T18:11:53.015805+05:30",
+      "status": "loaded",
+      "record_count": 5,
+      "rejected_count": null,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 4
+      },
+      "note": null,
+      "source_scope": "karaikal-port"
+    },
+    {
+      "port_name": "Pipavav Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/pipavav-port",
+      "report_date": "2026-10-02",
+      "retrieved_at": "2026-11-03T18:11:53.028385+05:30",
+      "status": "stale",
+      "record_count": 5,
+      "rejected_count": 5,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 1,
+        "expected": 2
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "pipavav-port"
+    },
+    {
+      "port_name": "JSW Dharamtar Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dharamtar-port",
+      "report_date": "2026-09-30",
+      "retrieved_at": "2026-11-03T18:11:53.032709+05:30",
+      "status": "stale",
+      "record_count": 3,
+      "rejected_count": 3,
+      "section_counts": {
+        "berth": 0,
+        "anchorage": 3,
+        "expected": 0
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "dharamtar-port"
+    },
+    {
+      "port_name": "New Mangalore Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/new-mangalore-port",
+      "report_date": "2026-10-01",
+      "retrieved_at": "2026-11-03T18:11:53.515949+05:30",
+      "status": "stale",
+      "record_count": 9,
+      "rejected_count": 9,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "new-mangalore-port"
+    },
+    {
+      "port_name": "Visakhapatnam Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/visakhapatnam-port",
+      "report_date": "2026-10-06",
+      "retrieved_at": "2026-11-03T18:11:53.525219+05:30",
+      "status": "stale",
+      "record_count": 36,
+      "rejected_count": 36,
+      "section_counts": {
+        "berth": 14,
+        "anchorage": 0,
+        "expected": 22
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "visakhapatnam-port"
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/tuticorin-port",
+      "report_date": "2026-10-02",
+      "retrieved_at": "2026-11-03T18:11:53.540065+05:30",
+      "status": "stale",
+      "record_count": 14,
+      "rejected_count": 14,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 9
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "tuticorin-port"
+    },
+    {
+      "port_name": "Mumbai Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/mumbai-port",
+      "report_date": "2026-08-17",
+      "retrieved_at": "2026-11-03T18:11:53.567256+05:30",
+      "status": "stale",
+      "record_count": 12,
+      "rejected_count": 12,
+      "section_counts": {
+        "berth": 12,
+        "anchorage": 0,
+        "expected": 0
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "mumbai-port"
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "source_type": "third-party-candidate",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/gopalpur-port",
+      "report_date": "2026-09-30",
+      "retrieved_at": "2026-11-03T18:11:53.573029+05:30",
+      "status": "stale",
+      "record_count": 0,
+      "rejected_count": 0,
+      "section_counts": {
+        "berth": 0,
+        "anchorage": 0,
+        "expected": 0
+      },
+      "note": "report date older than two IST calendar days",
+      "source_scope": "gopalpur-port"
+    }
+  ]
+}

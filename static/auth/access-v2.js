@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const originalFetch=window.fetch.bind(window), $=id=>document.getElementById(id);
-  const modes={'voyage-analysis':'voyage_analysis','port-activity':'port_activity',energy:'energy',ports:'ports',coal:'india_coal',commodities:'commodities',news:'news',weather:'weather',rivers:'rivers'};
+  const modes={'voyage-analysis':'voyage_analysis','port-activity':'port_activity','berthing-status':'berthing_status',energy:'energy',ports:'ports',coal:'india_coal',commodities:'commodities',news:'news',weather:'weather',rivers:'rivers'};
   let user;
   window.hrpCan=(section,edit=false)=>!user?.enabled || (edit?user.permissions?.[section]==='edit':['view','edit'].includes(user.permissions?.[section]));
   window.hrpModeAllowed=mode=>window.hrpCan(modes[mode]);
@@ -12,7 +12,7 @@
     return user;
   });
   const trackers={coal_plants:'energy',solar:'energy',wind:'energy',hydro:'energy',nuclear:'energy',geothermal:'energy',bioenergy:'energy',world_ports:'ports',coal_mines:'commodities',coal_terminals:'commodities',coal_trade_terminals:'commodities',iron_ore_mines:'commodities',iron_ore_terminals:'commodities',steel_plants:'commodities',cement_plants:'commodities'};
-  const prefixes={'/api/voyage/':'voyage_analysis','/api/port-activity/':'port_activity','/api/ports':'ports','/api/coal/':'india_coal','/api/npp/':'india_coal','/api/india/sources':'india_coal','/api/news':'news','/api/ais/':'live_ais','/api/vessel/':'live_ais','/api/river-levels':'rivers','/api/weather':'weather','/api/imd/':'weather','/api/bmkg/':'weather','/api/sea/':'weather','/api/coastal-weather/':'weather','/api/major-port-weather':'weather','/api/port-disruptions':'weather','/api/port-disruption-outlook':'weather','/api/route':'voyage_distance','/api/routing/':'voyage_distance','/api/zones':'voyage_distance','/api/bunker':'voyage_distance'};
+  const prefixes={'/api/voyage/':'voyage_analysis','/api/port-activity/':'port_activity','/api/berthing-status':'berthing_status','/api/ports':'ports','/api/coal/':'india_coal','/api/npp/':'india_coal','/api/india/sources':'india_coal','/api/news':'news','/api/ais/':'live_ais','/api/vessel/':'live_ais','/api/river-levels':'rivers','/api/weather':'weather','/api/imd/':'weather','/api/bmkg/':'weather','/api/sea/':'weather','/api/coastal-weather/':'weather','/api/major-port-weather':'weather','/api/port-disruptions':'weather','/api/port-disruption-outlook':'weather','/api/route':'voyage_distance','/api/routing/':'voyage_distance','/api/zones':'voyage_distance','/api/bunker':'voyage_distance'};
   function sections(url) {
     const match=url.pathname.match(/^\/api\/(?:map|data|kpis|countries|export)\/([^/]+)$/);
     if(match)return [trackers[match[1]]];

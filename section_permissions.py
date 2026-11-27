@@ -6,7 +6,7 @@ SECTIONS = {
     "energy": "Energy", "ports": "Ports", "india_coal": "India Coal",
     "commodities": "Commodities", "news": "News & Intelligence", "live_ais": "Live AIS",
     "weather": "Weather & Disruption Outlook", "rivers": "Rivers, Reservoirs & Canals",
-    "voyage_distance": "Voyage Distance",
+    "voyage_distance": "Voyage Distance", "berthing_status": "Vessel Berthing Status",
 }
 LEVELS = {"hidden": 0, "view": 1, "edit": 2}
 TRACKER_SECTIONS = dict.fromkeys(["coal_plants", "solar", "wind", "hydro", "nuclear", "geothermal", "bioenergy"], "energy")
@@ -24,6 +24,7 @@ PREFIXES = {
     "/api/port-disruptions": "weather", "/api/port-disruption-outlook": "weather",
     "/api/weather": "weather", "/api/routing/": "voyage_distance",
     "/api/route": "voyage_distance", "/api/zones": "voyage_distance", "/api/bunker": "voyage_distance",
+    "/api/berthing-status": "berthing_status",
 }
 # Executable shell assets only; data-bearing static paths never inherit this permission.
 SHELL_ASSETS = {
@@ -32,6 +33,7 @@ SHELL_ASSETS = {
     "/static/js/app.js", "/static/js/broker-tools.js", "/static/js/port-outlook.js",
     "/static/js/coal-workspace.js", "/static/js/coal-enhancements.js", "/static/css/coal-workspace.css",
     "/static/js/intelligence-desk.js", "/static/js/voyage-activity.js",
+    "/static/js/berthing-status.js", "/static/css/berthing-status.css",
     "/static/auth/access-v2.js",
 }
 
