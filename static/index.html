@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Howe Robinson | Global Assets Map</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261013-coal" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261130-news-compact" />
   <link rel="stylesheet" href="/static/css/voyage-activity.css?v=20260928-voyage-activity" />
   <link rel="stylesheet" href="/static/auth/auth.css" />
   <link rel="stylesheet" href="/static/css/coal-workspace.css?v=20261015-stock-quarterly" />
-  <link rel="stylesheet" href="/static/css/berthing-status.css?v=20261127" />
+  <link rel="stylesheet" href="/static/css/berthing-status.css?v=20261127-original" />
+  <link rel="stylesheet" href="/static/css/port-weather.css?v=20261202-portcast3" />
 </head>
 <body>
   <div class="app-shell">
@@ -423,6 +424,7 @@
               <button type="button" data-weather-view="cards">Cards</button>
               <button type="button" data-weather-view="disruptions">Port disruptions</button>
               <button type="button" data-weather-view="outlook">Outlook</button>
+              <button type="button" data-weather-view="port-weather">Port weather</button>
             </div>
             <label class="weather-field" for="coastal-weather-location-type">
               <span>Forecast coverage</span>
@@ -603,13 +605,8 @@
       <section id="voyage-analysis-surface" class="analyst-surface" hidden aria-label="Voyage and tonne-mile analysis"></section>
       <section id="port-activity-surface" class="analyst-surface" hidden aria-label="AIS and port activity"></section>
       <section id="berthing-status-surface" class="analyst-surface" hidden aria-label="Vessel berthing status">
-        <div class="berthing-shell">
-          <div class="berthing-header"><div><span class="detail-eyebrow">SOURCE-LABELLED OPERATIONS</span><h1>Vessel Berthing Status</h1><p>Current vessel line-ups and berth evidence from reviewed authority and terminal feeds.</p></div><a class="filter-button" href="/api/berthing-status/export" id="berthing-export">Export filtered CSV</a></div>
-          <div class="berthing-note">Official reports are primary. AIS positions and inferred port visits are shown separately and do not confirm berth occupancy.</div>
-          <div class="berthing-kpis"><article><span>Filtered vessels</span><strong id="berthing-kpi-vessels">—</strong><small>Current line-up</small></article><article><span>Working at berth</span><strong id="berthing-kpi-working">—</strong><small>Reported operational state</small></article><article><span>Waiting at anchorage</span><strong id="berthing-kpi-waiting">—</strong><small>Reported waiting state</small></article><article><span>Ports represented</span><strong id="berthing-kpi-ports">—</strong><small>Source-labelled rows</small></article></div>
-          <div class="berthing-filters"><label>Port<input id="berthing-port" type="search" placeholder="All ports"></label><label>Vessel, IMO or MMSI<input id="berthing-search" type="search" placeholder="Search line-up"></label><label>Status<select id="berthing-status"><option value="">All statuses</option><option>Working at Berth</option><option>Scheduled Berthing Today</option><option>Scheduled Berthing Tomorrow</option><option>Waiting at Anchorage</option></select></label><label>Evidence<select id="berthing-evidence"><option value="">All evidence</option><option>Official reported</option><option>Third-party</option></select></label><button id="berthing-apply" class="filter-button" type="button">Apply</button></div>
-          <div id="berthing-summary" class="berthing-summary" role="status"></div><div id="berthing-table-wrap" class="table-wrap"></div><details class="berthing-sources"><summary>Source freshness and coverage</summary><div id="berthing-source-status"></div></details>
-        </div>
+        <div class="berthing-hrp-bar"><button id="berthing-return" type="button">← HRP dashboard</button><span>Vessel Berthing Status</span></div>
+        <iframe id="berthing-app-frame" title="NanoBerth Indian Port Berth Intelligence" loading="lazy"></iframe>
       </section>
       <div id="map"></div>
       <section id="weather-data-surface" class="weather-data-surface" hidden>
@@ -646,6 +643,7 @@
           <div id="outlook-pagination" class="outlook-pagination"></div>
           <details class="outlook-evidence"><summary>Source checks, matching and historical forecasts</summary><div id="outlook-source-status"></div><button type="button" id="outlook-history-load">Load labelled historical forecasts</button><div id="outlook-history"></div></details>
         </div>
+        <div id="port-weather-workspace" class="port-weather-workspace" hidden></div>
       </section>
       <section id="river-data-surface" class="river-data-surface" hidden>
         <header class="river-surface-header">
@@ -902,11 +900,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/static/js/broker-tools.js?v=20260915-tabs-bmkg-1"></script>
   <script src="/static/js/port-outlook.js?v=20260928-outlook"></script>
-  <script src="/static/js/app.js?v=20261014-light-dates"></script>
+  <script src="/static/js/port-weather-data.js?v=20261202-portcast4"></script>
+  <script src="/static/js/port-weather.js?v=20261202-portcast4"></script>
+  <script src="/static/js/app.js?v=20261202-portcast4"></script>
   <script src="/static/js/coal-workspace.js?v=20261015-stock-quarterly"></script>
   <script src="/static/js/coal-enhancements.js?v=20261015-npp-compare"></script>
-  <script src="/static/js/intelligence-desk.js?v=20261013-coal"></script>
+  <script src="/static/js/intelligence-desk.js?v=20261130-compact-grid"></script>
   <script src="/static/js/voyage-activity.js?v=20260928-ais-map"></script>
-  <script src="/static/js/berthing-status.js?v=20261127"></script>
 </body>
 </html>

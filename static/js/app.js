@@ -175,6 +175,7 @@ const state = {
   portDisruptionLayer: null,
   coastalWeatherEnabled: false,
   coastalWeatherRows: [],
+  coastalWeatherProviderMeta: new Map(),
   coastalWeatherSource: "all",
   coastalWeatherHours: 0,
   coastalWeatherAnimated: true,
@@ -641,6 +642,7 @@ function bindControls() {
 function activateMode(mode) {
   if (window.hrpModeAllowed && !window.hrpModeAllowed(mode)) return;
   state.mode = mode;
+  document.querySelector(".app-shell").classList.toggle("berthing-fullscreen", mode === "berthing-status");
   window.clearInterval(state.riverRefreshTimer);
   state.riverRefreshTimer = mode === "rivers" ? window.setInterval(() => {
     if (!document.hidden) loadRiverLevels();
@@ -728,7 +730,9 @@ function activateMode(mode) {
     document.getElementById("map").hidden = true;
     document.querySelector(".map-topbar").hidden = true;
     document.querySelector(".map-key").hidden = true;
-    window.loadBerthingStatus?.();
+    const frame = document.getElementById("berthing-app-frame");
+    if (!frame.getAttribute("src")) frame.src = "/static/berthing-app/index.html?v=20261130-meta-berths";
+    document.getElementById("berthing-return").onclick = () => activateMode("ports");
   }
 }
 
@@ -1167,7 +1171,7 @@ function focusCoastalWeatherSource() {
 }
 
 function setCoastalWeatherView(view) {
-  if (!new Set(["map", "table", "cards", "disruptions", "outlook"]).has(view)) view = "map";
+  if (!new Set(["map", "table", "cards", "disruptions", "outlook", "port-weather"]).has(view)) view = "map";
   state.coastalWeatherView = view;
   document.querySelectorAll("[data-weather-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.weatherView === view);
@@ -1184,10 +1188,18 @@ function setCoastalWeatherView(view) {
   document.getElementById("weather-workspace-cards").hidden = view !== "cards";
   document.getElementById("port-disruption-workspace").hidden = view !== "disruptions";
   document.getElementById("port-outlook-workspace").hidden = view !== "outlook";
-  document.querySelector(".weather-surface-actions").hidden = view === "outlook";
-  document.getElementById("weather-surface-subtitle").textContent = view === "outlook" ? "Dry-bulk operations · source-backed planning outlook" : "Current normalized official meteorological records";
+  const portWeatherWorkspace = document.getElementById("port-weather-workspace");
+  if (portWeatherWorkspace) portWeatherWorkspace.hidden = view !== "port-weather";
+  document.querySelector(".weather-surface-actions").hidden = view === "outlook" || view === "port-weather";
+  document.getElementById("weather-surface-subtitle").textContent =
+    view === "outlook"
+      ? "Dry-bulk operations · source-backed planning outlook"
+      : view === "port-weather"
+        ? "439 global dry-bulk ports · Open-Meteo Weather & Marine APIs · NOAA NHC / JTWC / GDACS cyclones"
+        : "Current normalized official meteorological records";
   if (view === "disruptions") loadPortDisruptions();
   else if (view === "outlook") loadPortOutlook();
+  else if (view === "port-weather") window.loadPortWeatherWorkspace?.();
   else if (showSurface) renderWeatherWorkspace();
   else if (view === "map") setTimeout(() => state.map.invalidateSize(), 0);
 }
@@ -1386,6 +1398,7 @@ async function loadCoastalWeather(force = false) {
             ? ["major"]
           : ["sea"];
   try {
+    state.coastalWeatherProviderMeta = new Map();
     const results = await Promise.allSettled(
       providers.map(provider => requestCoastalWeather(provider, force))
     );
@@ -1393,6 +1406,7 @@ async function loadCoastalWeather(force = false) {
     const updated = [];
     const errors = [];
     const staleProviders = [];
+    const fallbackNotes = [];
     results.forEach((result, index) => {
       const provider = providers[index];
       if (result.status === "rejected") {
@@ -1400,9 +1414,14 @@ async function loadCoastalWeather(force = false) {
         return;
       }
       const payload = result.value;
+      state.coastalWeatherProviderMeta.set(provider, payload);
       const payloadRows = Array.isArray(payload.rows) ? payload.rows : [];
       rows.push(...(provider === "imd" ? payloadRows.map(normalizeImdWeather) : payloadRows));
       if (payload.fetched_at) updated.push(new Date(payload.fetched_at).getTime());
+      if (payload.fallback_fetched_at) updated.push(new Date(payload.fallback_fetched_at).getTime());
+      if (provider === "bmkg" && payload.fallback_port_count) {
+        fallbackNotes.push(`${payload.fallback_port_count} Indonesian port-point forecasts current via ${payload.fallback_provider}; BMKG marine forecast remains separate`);
+      }
       if (payload.stale || payload.last_error) {
         const label = provider === "imd" ? "India / IMD" : provider.toUpperCase();
         const age = Number.isFinite(Number(payload.refresh_age_hours))
@@ -1424,8 +1443,13 @@ async function loadCoastalWeather(force = false) {
     const areaCount = visible.filter(row => row.location_type === "water").length;
     const expiredCount = visible.filter(weatherForecastExpired).length;
     const latest = updated.length ? new Date(Math.max(...updated)).toLocaleString() : "time unavailable";
-    status.textContent = `${stormCount} active cyclones · ${areaCount} forecast areas · ${portCount} port forecasts · last successful fetch ${latest} · automatic check every minute` +
+    const cycloneMeta = state.coastalWeatherProviderMeta.get("cyclone");
+    const cycloneStatus = cycloneMeta && Number(cycloneMeta.active_count || 0) === 0
+      ? `No active tropical cyclones reported by GDACS at ${new Date(cycloneMeta.last_successful_check_at || cycloneMeta.fetched_at).toLocaleString()} · feed checked successfully`
+      : `${stormCount} active cyclones`;
+    status.textContent = `${cycloneStatus} · ${areaCount} forecast areas · ${portCount} port forecasts · last successful fetch ${latest} · automatic check every minute` +
       (expiredCount ? ` · ${expiredCount} expired/stale forecasts hidden from map; available in table` : "") +
+      (fallbackNotes.length ? ` · ${fallbackNotes.join("; ")}` : "") +
       (staleProviders.length ? ` · STALE: ${staleProviders.join("; ")}` : "") +
       (errors.length ? ` · ${errors.join("; ")}` : "");
   } catch (error) {
@@ -1849,7 +1873,11 @@ function renderWeatherWorkspace() {
   ];
   const cycloneOnly = state.coastalWeatherLocationType === "storm" || state.coastalWeatherSource === "cyclones";
   const columns = cycloneOnly ? cycloneColumns : state.coastalWeatherLocationType === "port" ? [...commonColumns, ...portColumns] : commonColumns;
-  table.innerHTML = rows.length ? `<table><thead><tr>${columns.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("")}<th></th></tr></thead><tbody>${rows.map(row => `<tr class="severity-${weatherAdverseCondition(row) ? "warning" : "normal"}">${columns.map(([, value]) => `<td>${escapeHtml(value(row))}</td>`).join("")}<td><button type="button" data-weather-location="${escapeAttr(row.location_id)}">Details</button></td></tr>`).join("")}</tbody></table>` : `<div class="weather-empty-state">No forecasts match these filters.</div>`;
+  const cycloneMeta = state.coastalWeatherProviderMeta.get("cyclone");
+  const emptyMessage = cycloneOnly && cycloneMeta?.feed_status === "no_active_events"
+    ? `${cycloneMeta.status_message || "No active tropical cyclones are currently reported."} Last successful check: ${new Date(cycloneMeta.last_successful_check_at || cycloneMeta.fetched_at).toLocaleString()}. The feed is working; the map will populate automatically when GDACS reports an active cyclone or typhoon.`
+    : "No forecasts match these filters.";
+  table.innerHTML = rows.length ? `<table><thead><tr>${columns.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("")}<th></th></tr></thead><tbody>${rows.map(row => `<tr class="severity-${weatherAdverseCondition(row) ? "warning" : "normal"}">${columns.map(([, value]) => `<td>${escapeHtml(value(row))}</td>`).join("")}<td><button type="button" data-weather-location="${escapeAttr(row.location_id)}">Details</button></td></tr>`).join("")}</tbody></table>` : `<div class="weather-empty-state">${escapeHtml(emptyMessage)}</div>`;
   cards.innerHTML = rows.length ? rows.slice(0, 160).map(row => {
     const details = weatherDetailEntries(row);
     const warning = weatherWarningReason(row);
@@ -1866,7 +1894,7 @@ function renderWeatherWorkspace() {
       ${row.location_type !== "storm" && (row.weather_description || row.summary) ? `<p class="weather-workspace-summary">${escapeHtml(row.weather_description || row.summary)}</p>` : ""}
       <button type="button" data-weather-location="${escapeAttr(row.location_id)}">${row.location_type === "storm" ? "Open cyclone details" : "Open detailed forecast"}</button>
     </article>`;
-  }).join("") : `<div class="weather-empty-state">No forecasts match these filters.</div>`;
+  }).join("") : `<div class="weather-empty-state">${escapeHtml(emptyMessage)}</div>`;
   document.querySelectorAll("[data-weather-location]").forEach(button => {
     button.addEventListener("click", () => {
       const row = state.coastalWeatherRows.find(item => item.location_id === button.dataset.weatherLocation);
@@ -2058,7 +2086,11 @@ function renderCoastalWeather() {
     weatherMarker.addTo(state.weatherSymbolLayer);
   });
   document.getElementById("weather-layer-count").textContent =
-    rows.length ? (rows.every(row => row.location_type === "storm") ? `${rows.length} active storms` : `${rows.length} forecasts`) : "No values";
+    rows.length
+      ? (rows.every(row => row.location_type === "storm") ? `${rows.length} active storms` : `${rows.length} forecasts`)
+      : state.coastalWeatherSource === "cyclones" && state.coastalWeatherProviderMeta.get("cyclone")?.feed_status === "no_active_events"
+        ? "No active storms"
+        : "No values";
 }
 
 function loadAisPreferences() {
