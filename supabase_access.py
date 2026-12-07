@@ -31,7 +31,7 @@ from supabase_api_key import privileged_headers, privileged_key
 log = logging.getLogger("cloud_access")
 FLOW_COOKIE = "hrp_cloud_flow"
 PROVIDERS = {"microsoft": "azure", "google": "google"}
-ACTIVE_SECTIONS = {key: label for key, label in SECTIONS.items() if key not in {"live_ais", "port_activity"}}
+ACTIVE_SECTIONS = {key: label for key, label in SECTIONS.items() if key != "port_activity"}
 
 
 def _b64(value: bytes) -> str:
@@ -431,8 +431,8 @@ class CloudAccess:
             pass
         elif user["status"] != "approved":
             return await RedirectResponse("/auth/status", 303)(scope, receive, send) if path == "/" else await JSONResponse({"detail": "Owner confirmation required"}, 403)(scope, receive, send)
-        elif path.startswith("/api/ais/") or path.startswith("/api/vessel/") or path.startswith("/api/port-activity/"):
-            return await JSONResponse({"detail": "AIS is excluded from this deployment"}, 404)(scope, receive, send)
+        elif path.startswith("/api/port-activity/"):
+            return await JSONResponse({"detail": "Port activity history is excluded from this deployment"}, 404)(scope, receive, send)
         elif path.startswith("/api/admin/") or path == "/auth/access-requests" or path == "/static/auth/cloud-admin.js":
             if user["role"] != "admin":
                 return await JSONResponse({"detail": "Owner access required"}, 403)(scope, receive, send)

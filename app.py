@@ -156,8 +156,7 @@ AIS_BACKGROUND_REGION_IDS = (
     "southeast_asia",
 )
 AIS_DATA_DIR = UPLOAD_DIR / "_ais"
-if RUN_BACKGROUND_COLLECTORS:
-    AIS_DATA_DIR.mkdir(exist_ok=True)
+AIS_DATA_DIR.mkdir(parents=True, exist_ok=True)
 AIS_TRAIL_DB_PATH = AIS_DATA_DIR / "observations.sqlite3"
 AIS_RAW_RETENTION_DAYS = max(1, int(os.getenv("AIS_RAW_RETENTION_DAYS", "90")))
 AIS_MAX_OBSERVATIONS = max(10000, int(os.getenv("AIS_MAX_OBSERVATIONS", "2000000")))
@@ -215,6 +214,8 @@ async def _sync_cloud_snapshots(path: str) -> None:
         datasets.append("sources/india")
     if path.startswith("/api/berthing-status"):
         datasets.append("berthing/feeds")
+    if path.startswith("/api/ais/"):
+        datasets.append("ais/hormuz")
     if not datasets:
         return
     async with _cloud_snapshot_lock:
@@ -244,6 +245,8 @@ async def _sync_cloud_snapshots(path: str) -> None:
                 _npp_memory_cache = None
             elif dataset == "sources/india":
                 india_source_monitor.payload = json.loads((UPLOAD_DIR / "_india_sources.json").read_text(encoding="utf-8"))
+            elif dataset == "ais/hormuz":
+                hormuz_monitor._load_cache()
 
 
 def _refresh_source_time(path: str) -> str | None:
@@ -344,8 +347,7 @@ def _init_ais_trail_db() -> None:
             )
 
 
-if RUN_BACKGROUND_COLLECTORS:
-    _init_ais_trail_db()
+_init_ais_trail_db()
 
 TRACKERS = {
     "coal_plants": {"label": "Coal Plants", "file": "coal_plants.csv.gz", "icon": "🔥"},
@@ -5248,7 +5250,7 @@ class AisLiveManager:
             await asyncio.gather(self.task, return_exceptions=True)
 
 
-ais_live_manager = AisLiveManager() if RUN_BACKGROUND_COLLECTORS else None
+ais_live_manager = AisLiveManager()
 imd_coastal_weather_manager = ImdCoastalWeatherManager(
     IMD_COASTAL_CACHE_PATH
 )
@@ -6465,11 +6467,11 @@ async def ais_status():
         "hormuz_public_available": True,
         "provider": "AISStream.io",
         "background_collection": bool(
-            AISSTREAM_API_KEY and ais_live_manager.task
+            AISSTREAM_API_KEY and ais_live_manager is not None and ais_live_manager.task
         ),
-        "connected": ais_live_manager.connected,
-        "last_message_at": ais_live_manager.last_message_at,
-        "last_error": ais_live_manager.last_error,
+        "connected": bool(ais_live_manager.connected) if ais_live_manager is not None else False,
+        "last_message_at": ais_live_manager.last_message_at if ais_live_manager is not None else None,
+        "last_error": ais_live_manager.last_error if ais_live_manager is not None else None,
         "trail_observations": observations,
         "trail_vessels": vessels,
     }
@@ -6677,7 +6679,7 @@ async def ais_snapshot(req: AisSnapshotRequest):
 
 @app.get('/api/ais/search')
 async def ais_vessel_search(q: str = Query(...,min_length=1,max_length=80)):
-    vessels=search_observed(AIS_TRAIL_DB_PATH,ais_live_manager.vessels,q)
+    vessels = search_observed(AIS_TRAIL_DB_PATH, ais_live_manager.vessels if ais_live_manager is not None else {}, q)
     return {'vessels':vessels,'query':q,'scope':'All retained observations and live cache; independent of map filters',
             'sampled_at':datetime.now(timezone.utc).isoformat(),
             'message': 'Matching observed positions; inspect observation timestamps.' if vessels else 'No matching position has been received or retained by this app. IMO/name lookup also needs vessel static data; this is not confirmation that the ship is absent or has AIS switched off.'}

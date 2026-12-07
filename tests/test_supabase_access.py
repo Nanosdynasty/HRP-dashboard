@@ -118,11 +118,14 @@ def test_session_uses_opaque_hash_and_rechecks_grants(cloud):
     assert user["authenticated"] is True
 
 
-def test_cloud_gate_excludes_ais_and_checks_section_grants(cloud, monkeypatch):
+def test_cloud_gate_excludes_port_activity_and_checks_section_grants(cloud, monkeypatch):
     app = FastAPI()
+    @app.post("/api/port-activity/analyze")
+    def activity():
+        return {"secret": "should not render"}
     @app.get("/api/ais/status")
     def ais():
-        return {"secret": "should not render"}
+        return {"configured": True, "hormuz_public_available": True}
     @app.get("/api/coal/dashboard/periods")
     def coal():
         return {"periods": ["2026-10"]}
@@ -136,6 +139,12 @@ def test_cloud_gate_excludes_ais_and_checks_section_grants(cloud, monkeypatch):
         async def __call__(self, scope, receive, send):
             return await cloud.gate(self.inner, scope, receive, send)
     with TestClient(Gate(app)) as client:
-        assert client.get("/api/ais/status").status_code == 404
+        assert client.post("/api/port-activity/analyze").status_code == 404
+        assert client.get("/api/ais/status").status_code == 403
         assert client.get("/api/coal/dashboard/periods").json() == {"periods": ["2026-10"]}
         assert client.get("/api/news").status_code == 403
+        cloud.current = lambda request, touch=True: {
+            "id": "account", "status": "approved", "role": "viewer",
+            "permissions": {"live_ais": "view"}, "csrf": "csrf"
+        }
+        assert client.get("/api/ais/status").json()["hormuz_public_available"] is True
