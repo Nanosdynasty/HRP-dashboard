@@ -1,0 +1,62 @@
+{
+  "name": "Strait of Hormuz Chokepoint Reference",
+  "bbox": {
+    "south": 25.0,
+    "west": 55.5,
+    "north": 27.5,
+    "east": 57.5
+  },
+  "focus_center": [26.25, 56.45],
+  "focus_zoom": 8,
+  "corridor": [
+    [25.60, 55.55],
+    [26.35, 55.95],
+    [26.82, 56.42],
+    [26.62, 56.95],
+    [25.85, 57.35],
+    [25.35, 57.10],
+    [25.95, 56.55],
+    [26.15, 56.10],
+    [25.40, 55.70],
+    [25.60, 55.55]
+  ],
+  "lanes": [
+    {
+      "id": "inbound_tss",
+      "label": "Inbound lane (Gulf of Oman -> Persian Gulf)",
+      "direction": "Westbound",
+      "color": "#087f68",
+      "coords": [
+        [25.55, 57.25],
+        [26.12, 56.82],
+        [26.47, 56.48],
+        [26.44, 56.12],
+        [26.05, 55.65]
+      ]
+    },
+    {
+      "id": "outbound_tss",
+      "label": "Outbound lane (Persian Gulf -> Gulf of Oman)",
+      "direction": "Eastbound",
+      "color": "#003671",
+      "coords": [
+        [25.82, 55.60],
+        [26.27, 56.14],
+        [26.32, 56.48],
+        [25.96, 56.78],
+        [25.38, 57.12]
+      ]
+    }
+  ],
+  "landmarks": [
+    { "name": "Bandar Abbas", "kind": "Port", "lat": 27.18, "lon": 56.27 },
+    { "name": "Hormuz Island", "kind": "Island", "lat": 27.06, "lon": 56.46 },
+    { "name": "Larak", "kind": "Island", "lat": 26.85, "lon": 56.35 },
+    { "name": "Qeshm", "kind": "Island", "lat": 26.95, "lon": 56.27 },
+    { "name": "Khasab", "kind": "Port", "lat": 26.19, "lon": 56.25 },
+    { "name": "Fujairah Approach", "kind": "Anchorage", "lat": 25.18, "lon": 56.45 },
+    { "name": "Khor Fakkan", "kind": "Port", "lat": 25.35, "lon": 56.36 },
+    { "name": "Ras al-Khaimah", "kind": "Port", "lat": 25.80, "lon": 55.94 }
+  ],
+  "attribution": "Schematic chokepoint corridor & Traffic Separation Scheme (TSS) reference"
+}

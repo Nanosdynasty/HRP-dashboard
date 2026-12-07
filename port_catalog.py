@@ -6,12 +6,35 @@ contract keeps UI/API code stable when a richer monthly WPI file is supplied.
 """
 from __future__ import annotations
 
+import json
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
+from urllib.parse import urlparse
 
 from maritime_extras import DEPTH_CODE, HARBOR_SIZE, HARBOR_TYPE, MAX_VESSEL
+
+COMMODITY_CATALOG_PATH = Path(__file__).resolve().parent / "data" / "port_dry_bulk_commodities.json"
+
+CANONICAL_PORT_CATEGORIES: Dict[str, str] = {
+    "dry_bulk": "Dry bulk",
+    "container": "Container",
+    "tanker": "Oil / Tanker",
+    "lng": "LNG",
+    "breakbulk": "General cargo / Breakbulk",
+    "roro": "Ro-Ro",
+}
+
+EVIDENCE_TIER_SOURCES: Dict[str, str] = {
+    "tier_1_port_authority": "Port authority / MoPSW trade statistics",
+    "tier_2_specialist_terminal": "GEM Global Coal Terminals Tracker / Specialist terminal registry",
+    "tier_3_curated_benchmark": "Curated port authority benchmark register",
+    "tier_4_portwatch": "IMF PortWatch Ports Database",
+    "unspecified_dry_bulk": "NGA World Port Index / Port repository directory",
+    "sector_only": "NGA World Port Index",
+}
 
 try:
     import pycountry
@@ -435,8 +458,26 @@ class PortCatalog:
         }
 
     @staticmethod
+    def _index_terminals(terminals: Iterable[Dict[str, Any]]) -> Dict[int, list]:
+        """Bucket source terminals by latitude for repeated port matching."""
+        buckets: Dict[int, list] = defaultdict(list)
+        for terminal in terminals:
+            lat = _number(terminal.get("lat"))
+            lon = _number(terminal.get("lon"))
+            if lat is None or lon is None:
+                continue
+            names = {
+                key for key in (
+                    _name_key(terminal.get("name")),
+                    _name_key(terminal.get("location")),
+                ) if key
+            }
+            buckets[math.floor(lat / 2)].append((terminal, lat, lon, names))
+        return buckets
+
+    @staticmethod
     def _terminal_matches(
-        port: Dict[str, Any], terminals: Iterable[Dict[str, Any]]
+        port: Dict[str, Any], terminals: Iterable[Dict[str, Any]] | Dict[int, list]
     ) -> List[Dict[str, Any]]:
         matches: List[Dict[str, Any]] = []
         port_names = {
@@ -447,20 +488,14 @@ class PortCatalog:
             )
             if key
         }
-        for terminal in terminals:
-            lat = _number(terminal.get("lat"))
-            lon = _number(terminal.get("lon"))
-            if lat is None or lon is None:
-                continue
+        index = terminals if isinstance(terminals, dict) else PortCatalog._index_terminals(terminals)
+        latitude_bucket = math.floor(port["lat"] / 2)
+        candidates = (item for bucket in range(latitude_bucket - 1, latitude_bucket + 2)
+                      for item in index.get(bucket, ()))
+        for terminal, lat, lon, terminal_names in candidates:
             distance = _haversine_km(port["lat"], port["lon"], lat, lon)
-            terminal_names = {
-                key
-                for key in (
-                    _name_key(terminal.get("name")),
-                    _name_key(terminal.get("location")),
-                )
-                if key
-            }
+            if distance > 50:
+                continue
             exact_name = bool(
                 port_names
                 and terminal_names
@@ -474,7 +509,7 @@ class PortCatalog:
             # A name resemblance never overrides geography.  Generic maritime
             # words (for example "anchorage" or "coal point") otherwise create
             # convincing but globally incorrect joins.
-            if distance > 50 or (not exact_name and distance > 18):
+            if not exact_name and distance > 18:
                 continue
             confidence = "high" if exact_name and distance <= 25 else "medium"
             matches.append(
@@ -503,6 +538,7 @@ class PortCatalog:
             return
 
         terminals = self._load_coal_terminals()
+        terminal_index = self._index_terminals(terminals)
         output: List[Dict[str, Any]] = []
         seen_ids: Counter[str] = Counter()
         facility_keys = [
@@ -613,7 +649,7 @@ class PortCatalog:
                     }
                 ],
             }
-            matched = self._terminal_matches(port, terminals)
+            matched = self._terminal_matches(port, terminal_index)
             if matched:
                 if "dry_bulk" not in port["categories"]:
                     port["categories"].append("dry_bulk")
@@ -705,9 +741,44 @@ class PortCatalog:
             )
 
         self.ports = sorted(output, key=lambda item: item["name"].lower())
+        self._apply_commodity_catalog()
         self.by_id = {item["id"]: item for item in self.ports}
         category_counts = Counter(
             category for item in self.ports for category in item["categories"]
+        )
+        sector_counts = Counter(
+            item["port_category"]
+            for item in self.ports
+            if item.get("port_category") in CANONICAL_PORT_CATEGORIES
+        )
+        commodity_counts = Counter(
+            item["primary_commodity"]
+            for item in self.ports
+            if item.get("primary_commodity")
+        )
+        commodity_meta = self._commodity_metadata
+        palette = commodity_meta.get("commodity_palette") or {}
+        commodity_labels: Dict[str, str] = {}
+        commodity_colors: Dict[str, str] = {}
+        for item in self.ports:
+            cid = item.get("primary_commodity")
+            if not cid:
+                continue
+            if cid not in commodity_labels:
+                commodity_labels[cid] = str(
+                    item.get("primary_commodity_label")
+                    or palette.get(cid, {}).get("label")
+                    or cid.replace("_", " ").capitalize()
+                )
+            if cid not in commodity_colors and item.get("primary_commodity_color"):
+                commodity_colors[cid] = str(item["primary_commodity_color"])
+        ordered_commodities = sorted(
+            commodity_counts.keys(),
+            key=lambda cid: (
+                cid == "other_dry_bulk",
+                -commodity_counts[cid],
+                commodity_labels.get(cid, cid).lower(),
+            ),
         )
         country_counts = Counter(
             str(item["country"]) for item in self.ports if item.get("country")
@@ -717,6 +788,26 @@ class PortCatalog:
             for item in self.ports if item.get("country")
         }
         self.facets = {
+            "port_categories": [
+                {
+                    "id": key,
+                    "label": label,
+                    "count": sector_counts.get(key, 0),
+                }
+                for key, label in CANONICAL_PORT_CATEGORIES.items()
+            ],
+            "primary_commodities": [
+                {
+                    "id": cid,
+                    "label": commodity_labels[cid],
+                    "color": commodity_colors.get(
+                        cid,
+                        str(palette.get(cid, {}).get("color") or "#8c7a6b"),
+                    ),
+                    "count": commodity_counts[cid],
+                }
+                for cid in ordered_commodities
+            ],
             "categories": [
                 {"id": key, "label": key.replace("_", " ").title(), "count": value}
                 for key, value in sorted(category_counts.items())
@@ -749,11 +840,140 @@ class PortCatalog:
             ),
         }
 
+    def _apply_commodity_catalog(self) -> None:
+        self._commodity_metadata = {}
+        entries_by_id: Dict[str, Dict[str, Any]] = {}
+        if COMMODITY_CATALOG_PATH.is_file():
+            try:
+                raw_catalog = json.loads(COMMODITY_CATALOG_PATH.read_text(encoding="utf-8"))
+                self._commodity_metadata = raw_catalog.get("metadata") or {}
+                for entry in raw_catalog.get("ports") or []:
+                    mk = entry.get("match_keys") or {}
+                    pid = str(mk.get("id") or "").strip()
+                    if pid:
+                        entries_by_id[pid] = entry
+            except (OSError, ValueError):
+                entries_by_id = {}
+
+        palette = self._commodity_metadata.get("commodity_palette") or {}
+        sources_by_url = {
+            str(src.get("url") or "").strip(): str(src.get("name") or "").strip()
+            for src in self._commodity_metadata.get("sources") or []
+            if src.get("url") and src.get("name")
+        }
+
+        for port in self.ports:
+            entry = entries_by_id.get(port["id"])
+            if entry is None:
+                inferred_cat = "dry_bulk" if "dry_bulk" in port.get("categories", []) else "unclassified"
+                port["port_category"] = inferred_cat
+                port["port_category_label"] = CANONICAL_PORT_CATEGORIES.get(inferred_cat, "Unclassified")
+                port["primary_commodity"] = "other_dry_bulk" if inferred_cat == "dry_bulk" else None
+                port["primary_commodity_label"] = (
+                    "Other / Unspecified dry bulk" if inferred_cat == "dry_bulk" else None
+                )
+                port["primary_commodity_color"] = (
+                    str(palette.get("other_dry_bulk", {}).get("color") or "#8c7a6b")
+                    if inferred_cat == "dry_bulk"
+                    else None
+                )
+                port["secondary_commodities"] = []
+                port["commodity_basis"] = (
+                    "Classified from loaded repository terminal data; sub-commodity split unavailable."
+                    if inferred_cat == "dry_bulk"
+                    else "Bundled World Port Index record without cargo sector metadata."
+                )
+                port["commodity_source"] = "NGA World Port Index"
+                port["commodity_source_url"] = WPI_SOURCE_URL
+                continue
+
+            sec_cat = str(entry.get("port_category") or "unclassified").strip().lower()
+            if sec_cat not in CANONICAL_PORT_CATEGORIES:
+                sec_cat = "unclassified"
+            port["port_category"] = sec_cat
+            port["port_category_label"] = CANONICAL_PORT_CATEGORIES.get(sec_cat, "Unclassified")
+
+            merged_cats = [
+                str(c).strip().lower()
+                for c in (entry.get("port_categories") or [])
+                if c and str(c).strip()
+            ]
+            if sec_cat == "dry_bulk" and "dry_bulk" not in merged_cats:
+                merged_cats.append("dry_bulk")
+            elif sec_cat in CANONICAL_PORT_CATEGORIES and sec_cat not in merged_cats:
+                merged_cats.append(sec_cat)
+            if sec_cat == "dry_bulk" and "coal" in port.get("categories", []) and "coal" not in merged_cats:
+                merged_cats.append("coal")
+            port["categories"] = sorted(set(merged_cats))
+
+            prim_id = entry.get("primary_commodity")
+            if sec_cat != "dry_bulk" or not prim_id:
+                prim_id = None
+            port["primary_commodity"] = prim_id
+            if prim_id:
+                pal_entry = palette.get(prim_id) or {}
+                port["primary_commodity_label"] = str(
+                    entry.get("primary_commodity_label")
+                    or pal_entry.get("label")
+                    or prim_id.replace("_", " ").capitalize()
+                )
+                port["primary_commodity_color"] = str(pal_entry.get("color") or "#8c7a6b")
+            else:
+                port["primary_commodity_label"] = None
+                port["primary_commodity_color"] = None
+
+            sec_list = []
+            for item in entry.get("secondary_commodities") or []:
+                if isinstance(item, dict) and item.get("id"):
+                    sec_list.append({
+                        "id": str(item["id"]),
+                        "label": str(item.get("label") or item["id"].replace("_", " ").capitalize()),
+                    })
+                elif isinstance(item, str) and item.strip():
+                    sec_list.append({"id": item.strip(), "label": item.strip()})
+            port["secondary_commodities"] = sec_list
+            port["commodity_basis"] = entry.get("classification_basis")
+            source_url = entry.get("source_url")
+            port["commodity_source_url"] = source_url
+            port["commodity_source"] = self._resolve_commodity_source(
+                entry.get("evidence_tier"), source_url, sources_by_url
+            )
+
+    @staticmethod
+    def _resolve_commodity_source(
+        evidence_tier: Any, source_url: Any, sources_by_url: Dict[str, str]
+    ) -> str:
+        url_str = str(source_url or "").strip()
+        if url_str and url_str in sources_by_url:
+            return sources_by_url[url_str]
+        host = (urlparse(url_str).hostname or "").lower() if url_str else ""
+        for token, name in (
+            ("gem.wiki", "Global Energy Monitor"),
+            ("globalenergymonitor.org", "Global Energy Monitor"),
+            ("shipmin.gov.in", "Ministry of Ports (MoPSW)"),
+            ("coal.gov.in", "Ministry of Coal"),
+            ("pilbaraports", "Pilbara Ports Authority"),
+            ("portofrotterdam", "Port of Rotterdam"),
+            ("portofnewcastle", "Port of Newcastle"),
+            ("rbct.co.za", "Richards Bay Coal Terminal"),
+            ("portwatch.imf.org", "IMF PortWatch"),
+            ("msi.nga.mil", "NGA World Port Index"),
+        ):
+            if token in host:
+                return name
+        return EVIDENCE_TIER_SOURCES.get(
+            str(evidence_tier or ""),
+            host or "Port authority / registry",
+        )
+
     def filtered(
         self,
         *,
         q: Optional[str] = None,
         categories: Optional[Iterable[str]] = None,
+        port_category: Optional[str] = None,
+        commodities: Optional[Iterable[str]] = None,
+        include_secondary: bool = False,
         countries: Optional[Iterable[str]] = None,
         harbor_sizes: Optional[Iterable[str]] = None,
         min_channel_m: Optional[float] = None,
@@ -762,6 +982,12 @@ class PortCatalog:
     ) -> List[Dict[str, Any]]:
         query = (q or "").strip().lower()
         category_set = {item.strip().lower() for item in categories or [] if item}
+        port_category_norm = (port_category or "").strip().lower()
+        commodity_set = {
+            item.strip().lower()
+            for item in (commodities or [])
+            if item and str(item).strip()
+        }
         country_set = {item.strip().lower() for item in countries or [] if item}
         harbor_set = {item.strip().lower() for item in harbor_sizes or [] if item}
         output = []
@@ -787,6 +1013,24 @@ class PortCatalog:
                     continue
             if category_set and not category_set.intersection(port["categories"]):
                 continue
+            if port_category_norm and port_category_norm != "all":
+                if str(port.get("port_category") or "").lower() != port_category_norm:
+                    continue
+            if commodity_set:
+                primary_match = (
+                    str(port.get("primary_commodity") or "").lower() in commodity_set
+                )
+                secondary_match = False
+                if include_secondary and not primary_match:
+                    secondary_match = any(
+                        str(
+                            (item.get("id") if isinstance(item, dict) else item) or ""
+                        ).strip().lower()
+                        in commodity_set
+                        for item in (port.get("secondary_commodities") or [])
+                    )
+                if not primary_match and not secondary_match:
+                    continue
             port_country_values = {
                 str(port.get("country") or "").lower(),
                 str(port.get("country_name") or "").lower(),
@@ -827,6 +1071,15 @@ class PortCatalog:
                 "lat",
                 "lon",
                 "categories",
+                "port_category",
+                "port_category_label",
+                "primary_commodity",
+                "primary_commodity_label",
+                "primary_commodity_color",
+                "secondary_commodities",
+                "commodity_basis",
+                "commodity_source",
+                "commodity_source_url",
                 "harbor_size",
                 "harbor_type",
                 "channel_depth",

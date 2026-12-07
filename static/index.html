@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Howe Robinson | Global Assets Map</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261130-news-compact" />
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1.9.4" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261207-ports4" />
   <link rel="stylesheet" href="/static/css/voyage-activity.css?v=20260928-voyage-activity" />
   <link rel="stylesheet" href="/static/auth/auth.css" />
   <link rel="stylesheet" href="/static/css/coal-workspace.css?v=20261015-stock-quarterly" />
-  <link rel="stylesheet" href="/static/css/berthing-status.css?v=20261127-original" />
+  <link rel="stylesheet" href="/static/css/berthing-status.css?v=20261202-hrp-ui" />
   <link rel="stylesheet" href="/static/css/port-weather.css?v=20261202-portcast3" />
 </head>
 <body>
@@ -99,17 +99,24 @@
               </select>
             </div>
             <div class="field">
-              <label for="port-size">Harbor size</label>
-              <select id="port-size">
-                <option value="">All sizes</option>
+              <label for="port-category">Port category</label>
+              <select id="port-category">
+                <option value="">All categories</option>
               </select>
             </div>
-            <p class="field-label">Port category</p>
-            <div class="layer-list compact" id="port-categories">
-              <label data-category="dry_bulk"><input type="checkbox" value="dry_bulk" /><i style="--dot:#b52a2a"></i><span>Dry bulk</span><small id="count-dry-bulk">—</small></label>
-              <label data-category="coal"><input type="checkbox" value="coal" /><i style="--dot:#db2f34"></i><span>Coal terminal</span><small id="count-coal">—</small></label>
+            <div class="field" id="port-commodity-group">
+              <div class="port-commodity-head">
+                <span class="field-label">Dry bulk — most traded commodity</span>
+                <button type="button" id="clear-port-commodities" class="port-commodity-clear">Clear</button>
+              </div>
+              <div class="layer-list compact port-commodity-list" id="port-commodities" role="group" aria-label="Primary dry-bulk commodities"></div>
+              <label class="port-secondary-toggle" for="port-include-secondary">
+                <input type="checkbox" id="port-include-secondary" />
+                <span>Also include secondary cargoes</span>
+              </label>
             </div>
-            <p class="source-note">Only port categories classified by the loaded WPI and GEM sources are shown. Unknown values are not treated as zero.</p>
+            <div id="port-results" class="port-results" hidden></div>
+            <p class="source-note">Operational categories and most-traded dry-bulk commodities combine NGA World Port Index, IMF PortWatch, GEM terminals, and port-authority records. Unsplit coal facilities stay labeled as mixed / unsplit.</p>
           </div>
         </details>
 
@@ -308,6 +315,19 @@
               </span>
               <input id="ais-enabled" type="checkbox" role="switch" />
             </label>
+            <div class="ais-hormuz-box">
+              <div class="ais-hormuz-head">
+                <button type="button" id="ais-hormuz-focus" class="ais-hormuz-preset-btn">Strait of Hormuz Preset</button>
+              </div>
+              <label class="ais-hormuz-toggle">
+                <span>
+                  <strong>TSS lanes &amp; corridor overlay</strong>
+                  <small>Inbound/outbound lanes, corridor &amp; ports</small>
+                </span>
+                <input id="ais-hormuz-lanes" type="checkbox" role="switch" />
+              </label>
+              <div id="ais-hormuz-summary" class="ais-hormuz-summary" hidden></div>
+            </div>
             <label class="ais-search-label" for="ais-display-mode">
               <span>Vessels displayed</span>
               <select id="ais-display-mode">
@@ -334,6 +354,7 @@
                 <label><input type="checkbox" value="india" checked />India &amp; Bay of Bengal</label>
                 <label><input type="checkbox" value="china" checked />China coast</label>
                 <label><input type="checkbox" value="gulf" checked />Arabian/Persian Gulf</label>
+                <label><input type="checkbox" value="hormuz" />Strait of Hormuz (Chokepoint)</label>
                 <label><input type="checkbox" value="southeast_asia" checked />Southeast Asia &amp; Malacca</label>
                 <label><input type="checkbox" value="japan_korea" />Japan &amp; Korea</label>
                 <label><input type="checkbox" value="australia" />Australia</label>
@@ -605,7 +626,17 @@
       <section id="voyage-analysis-surface" class="analyst-surface" hidden aria-label="Voyage and tonne-mile analysis"></section>
       <section id="port-activity-surface" class="analyst-surface" hidden aria-label="AIS and port activity"></section>
       <section id="berthing-status-surface" class="analyst-surface" hidden aria-label="Vessel berthing status">
-        <div class="berthing-hrp-bar"><button id="berthing-return" type="button">← HRP dashboard</button><span>Vessel Berthing Status</span></div>
+        <div class="berthing-hrp-bar">
+          <div class="berthing-hrp-bar-left">
+            <span class="berthing-hrp-kicker">HRP Line-Up Desk</span>
+            <span class="berthing-hrp-title">Vessel Berthing Status</span>
+            <span class="berthing-hrp-sub">21 Indian dry bulk ports · official reports &amp; auditable DA</span>
+          </div>
+          <div class="berthing-hrp-bar-actions">
+            <button id="berthing-expand-toggle" type="button" aria-pressed="false">Expand Width</button>
+            <button id="berthing-return" type="button">← Map View</button>
+          </div>
+        </div>
         <iframe id="berthing-app-frame" title="NanoBerth Indian Port Berth Intelligence" loading="lazy"></iframe>
       </section>
       <div id="map"></div>
@@ -879,8 +910,15 @@
         <button id="close-port-card" class="close-button" aria-label="Close port details">×</button>
         <div id="port-card-content"></div>
       </aside>
-      <div class="map-key">
-        <span><i class="port-key"></i>Port</span>
+      <div class="map-key" id="map-key" aria-label="Map symbol and commodity legend">
+        <span><i class="port-key"></i>Other port</span>
+        <span class="commodity-key-item"><i style="background:#db2f34"></i>Thermal coal</span>
+        <span class="commodity-key-item"><i style="background:#8e1b6e"></i>Coking coal</span>
+        <span class="commodity-key-item"><i style="background:#e06d06"></i>Coal (mixed / unsplit)</span>
+        <span class="commodity-key-item"><i style="background:#7f2704"></i>Iron ore</span>
+        <span class="commodity-key-item"><i style="background:#2b7a3d"></i>Logs / Timber</span>
+        <span class="commodity-key-item"><i style="background:#0097a7"></i>Salt</span>
+        <span class="commodity-key-item"><i style="background:#6d4c41"></i>Slag</span>
         <span><i class="asset-key"></i>Selected asset</span>
         <span><i class="ais-key"></i>Live AIS vessel</span>
         <span class="weather-key-item" hidden><i class="weather-key"></i>Coastal weather</span>
@@ -897,12 +935,12 @@
     <p id="access-message" role="status"></p><div id="access-content"></div>
   </dialog>
   <script src="/static/auth/access-v2.js?v=20261001-hrp-sso"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/vendor/leaflet/leaflet.js?v=1.9.4"></script>
   <script src="/static/js/broker-tools.js?v=20260915-tabs-bmkg-1"></script>
   <script src="/static/js/port-outlook.js?v=20260928-outlook"></script>
   <script src="/static/js/port-weather-data.js?v=20261202-portcast4"></script>
-  <script src="/static/js/port-weather.js?v=20261202-portcast4"></script>
-  <script src="/static/js/app.js?v=20261202-portcast4"></script>
+  <script src="/static/js/port-weather.js?v=20261202-rate-limit"></script>
+  <script src="/static/js/app.js?v=20261207-ports4"></script>
   <script src="/static/js/coal-workspace.js?v=20261015-stock-quarterly"></script>
   <script src="/static/js/coal-enhancements.js?v=20261015-npp-compare"></script>
   <script src="/static/js/intelligence-desk.js?v=20261130-compact-grid"></script>

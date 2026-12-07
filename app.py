@@ -1,6 +1,6 @@
 """Global Energy Transition Dashboard"""
 from __future__ import annotations
-import os, json, io, csv, uuid, asyncio, logging, math, re, zipfile, sqlite3, time, hmac, subprocess, sys
+import os, json, io, csv, uuid, asyncio, logging, math, re, zipfile, sqlite3, time, hmac, subprocess, sys, tempfile
 from collections import defaultdict, deque
 from functools import lru_cache
 from pathlib import Path
@@ -27,6 +27,8 @@ from imd_coastal_weather import ImdCoastalWeatherManager, expand_imd_records
 from bmkg_marine_weather import BmkgMarineWeatherManager
 from sea_marine_weather import SeaMarineWeatherManager
 from major_port_weather import MajorPortWeatherManager
+from port_weather_cache import PortWeatherManager
+from hormuz_monitor import HormuzPublicFeedManager, HORMUZ_BBOX, _bucket_name as _hormuz_bucket
 from global_cyclones import GlobalCycloneManager
 from coastal_weather_schema import (
     COASTAL_WEATHER_SOURCE_CATALOG,
@@ -39,8 +41,12 @@ from starlette.responses import Response
 from river_levels import RiverLevelManager, SOURCE_CATALOG, export_rows_csv, export_river_levels_xlsx
 from data_hub import create_data_hub_router
 from news_intelligence import NewsIntelligenceManager
+from meta_news_collector import CollectorStore
 from india_source_monitor import IndiaSourceMonitor
 from coal_comparison import CATALOG as COAL_COMPARE_CATALOG, _monthly as coal_metric_monthly, metric_catalog as coal_metric_catalog, compare as compare_coal_metrics
+from cloud_snapshot_runtime import BERTHING_FEED_FILES, CloudSnapshotMirror
+from berthing_archive_store import BerthingArchiveStore
+from berthing_refresh_service import BerthingRefreshManager
 
 log = logging.getLogger("ais")
 logging.basicConfig(level=logging.INFO)
@@ -49,6 +55,7 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 BASE_DIR = Path(__file__).parent
+RUN_BACKGROUND_COLLECTORS = not bool(os.getenv("VERCEL"))
 try:
     from dotenv import load_dotenv
     load_dotenv(BASE_DIR / ".env")
@@ -61,7 +68,7 @@ BERTHING_DATA_DIR = DATA_DIR / "berthing_status"
 # Hosted deployments can point this at a persistent mounted disk. Local
 # development keeps the existing repository-local uploads directory.
 UPLOAD_DIR = Path(
-    os.getenv("HRP_STORAGE_DIR", str(BASE_DIR / "uploads"))
+    os.getenv("HRP_STORAGE_DIR", str(Path(tempfile.gettempdir()) / "hrp-dashboard") if os.getenv("VERCEL") else str(BASE_DIR / "uploads"))
 ).expanduser().resolve()
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 india_source_monitor = IndiaSourceMonitor(BASE_DIR, UPLOAD_DIR / '_india_sources.json')
@@ -132,6 +139,7 @@ AIS_REGION_BOXES = {
     "india": [[[5.0, 64.0], [31.0, 100.0]]],
     "china": [[[17.0, 105.0], [42.0, 125.0]]],
     "gulf": [[[12.0, 42.0], [31.5, 62.5]]],
+    "hormuz": [[[HORMUZ_BBOX["south"], HORMUZ_BBOX["west"]], [HORMUZ_BBOX["north"], HORMUZ_BBOX["east"]]]],
     "southeast_asia": [[[-12.0, 94.0], [22.0, 132.0]]],
     "japan_korea": [[[30.0, 124.0], [47.0, 147.0]]],
     "australia": [[[-47.0, 108.0], [-8.0, 158.0]]],
@@ -148,7 +156,8 @@ AIS_BACKGROUND_REGION_IDS = (
     "southeast_asia",
 )
 AIS_DATA_DIR = UPLOAD_DIR / "_ais"
-AIS_DATA_DIR.mkdir(exist_ok=True)
+if RUN_BACKGROUND_COLLECTORS:
+    AIS_DATA_DIR.mkdir(exist_ok=True)
 AIS_TRAIL_DB_PATH = AIS_DATA_DIR / "observations.sqlite3"
 AIS_RAW_RETENTION_DAYS = max(1, int(os.getenv("AIS_RAW_RETENTION_DAYS", "90")))
 AIS_MAX_OBSERVATIONS = max(10000, int(os.getenv("AIS_MAX_OBSERVATIONS", "2000000")))
@@ -164,6 +173,8 @@ SEA_MARINE_CACHE_DIR = UPLOAD_DIR / "_sea_marine_weather"
 SEA_MARINE_CACHE_PATH = SEA_MARINE_CACHE_DIR / "latest.json"
 MAJOR_PORT_WEATHER_CACHE_DIR = UPLOAD_DIR / "_major_port_weather"
 MAJOR_PORT_WEATHER_CACHE_PATH = MAJOR_PORT_WEATHER_CACHE_DIR / "latest.json"
+PORT_WEATHER_CACHE_DIR = UPLOAD_DIR / "_port_weather"
+PORT_WEATHER_CACHE_PATH = PORT_WEATHER_CACHE_DIR / "latest.json"
 GLOBAL_CYCLONE_CACHE_DIR = UPLOAD_DIR / "_global_cyclones"
 GLOBAL_CYCLONE_CACHE_PATH = GLOBAL_CYCLONE_CACHE_DIR / "latest.json"
 RIVER_LEVEL_CACHE_DIR = UPLOAD_DIR / "_river_levels"
@@ -171,6 +182,105 @@ RIVER_LEVEL_CACHE_PATH = RIVER_LEVEL_CACHE_DIR / "latest.json"
 NEWS_CACHE_DIR = UPLOAD_DIR / "_news_intelligence"
 NEWS_CACHE_PATH = NEWS_CACHE_DIR / "latest.json"
 NEWS_CACHE_TTL_SECONDS = int(os.getenv("NEWS_CACHE_TTL_SECONDS", "1800"))
+cloud_snapshot_mirror = CloudSnapshotMirror.from_env(UPLOAD_DIR)
+_cloud_snapshot_lock = asyncio.Lock()
+CLOUD_REFRESH_FILES = {
+    "/api/imd/coastal-weather/refresh": ("weather/imd", IMD_COASTAL_CACHE_PATH),
+    "/api/bmkg/marine-weather/refresh": ("weather/bmkg", BMKG_MARINE_CACHE_PATH),
+    "/api/sea/marine-weather/refresh": ("weather/sea", SEA_MARINE_CACHE_PATH),
+    "/api/major-port-weather/refresh": ("weather/major_ports", MAJOR_PORT_WEATHER_CACHE_PATH),
+    "/api/port-weather/refresh": ("weather/port_weather", PORT_WEATHER_CACHE_PATH),
+    "/api/weather/cyclones/refresh": ("weather/cyclones", GLOBAL_CYCLONE_CACHE_PATH),
+    "/api/river-levels/refresh": ("rivers/levels", RIVER_LEVEL_CACHE_PATH),
+    "/api/news/refresh": ("news/feed", NEWS_CACHE_PATH),
+    "/api/berthing-status/refresh": ("berthing/feeds", UPLOAD_DIR / "_berthing_status" / "all_feeds.json"),
+}
+
+
+async def _sync_cloud_snapshots(path: str) -> None:
+    """Refresh only the private caches needed by the requested section."""
+    if cloud_snapshot_mirror is None or not path.startswith("/api/"):
+        return
+    datasets: list[str] = []
+    if path.startswith(("/api/weather/", "/api/port-disruption-outlook", "/api/imd/", "/api/bmkg/", "/api/sea/", "/api/major-port-weather", "/api/port-weather")):
+        datasets.extend(("weather/imd", "weather/bmkg", "weather/sea", "weather/major_ports", "weather/port_weather", "weather/cyclones", "notices/authority"))
+
+    if path.startswith(("/api/river", "/api/canal")):
+        datasets.append("rivers/levels")
+    if path.startswith(("/api/news", "/api/intelligence")):
+        datasets.append("news/feed")
+    if path.startswith(("/api/npp", "/api/coal", "/api/power")):
+        datasets.append("power/npp_cache")
+    if path.startswith(("/api/india/sources", "/api/india-source")):
+        datasets.append("sources/india")
+    if path.startswith("/api/berthing-status"):
+        datasets.append("berthing/feeds")
+    if not datasets:
+        return
+    async with _cloud_snapshot_lock:
+        changed = await asyncio.to_thread(cloud_snapshot_mirror.ensure_many, list(dict.fromkeys(datasets)))
+        for dataset in changed:
+            if dataset == "weather/imd":
+                imd_coastal_weather_manager._load_cache()
+            elif dataset == "weather/bmkg":
+                bmkg_marine_weather_manager._load_cache()
+            elif dataset == "weather/sea":
+                sea_marine_weather_manager._load_cache()
+            elif dataset == "weather/major_ports":
+                major_port_weather_manager.payload = json.loads(MAJOR_PORT_WEATHER_CACHE_PATH.read_text(encoding="utf-8"))
+            elif dataset == "weather/port_weather":
+                port_weather_manager._load_cache()
+            elif dataset == "weather/cyclones":
+                global_cyclone_manager._load_cache()
+            elif dataset == "notices/authority":
+                authority_notice_manager.payload = json.loads((UPLOAD_DIR / "_authority_notices/latest.json").read_text(encoding="utf-8"))
+            elif dataset == "rivers/levels":
+                river_level_manager._load_cache()
+            elif dataset == "news/feed":
+                news_intelligence_manager.payload = news_intelligence_manager._read_cache()
+                news_intelligence_manager.archive.ingest(news_intelligence_manager.payload.get("rows") or [])
+            elif dataset == "power/npp_cache":
+                global _npp_memory_cache
+                _npp_memory_cache = None
+            elif dataset == "sources/india":
+                india_source_monitor.payload = json.loads((UPLOAD_DIR / "_india_sources.json").read_text(encoding="utf-8"))
+
+
+def _refresh_source_time(path: str) -> str | None:
+    if path not in CLOUD_REFRESH_FILES:
+        return None
+    try:
+        payload = json.loads(CLOUD_REFRESH_FILES[path][1].read_text(encoding="utf-8"))
+        return payload.get("fetched_at") or payload.get("checked_at") or payload.get("generated_at")
+    except (OSError, ValueError):
+        return None
+
+
+async def _publish_cloud_refresh(path: str, previous_source_time: str | None) -> None:
+    if cloud_snapshot_mirror is None or path not in CLOUD_REFRESH_FILES:
+        return
+    from cloud_snapshot_runtime import validate_snapshot
+    dataset, cache_path = CLOUD_REFRESH_FILES[path]
+    try:
+        payload = json.loads(cache_path.read_text(encoding="utf-8"))
+        validate_snapshot(dataset, payload)
+        source_time = payload.get("fetched_at") or payload.get("checked_at") or payload.get("generated_at")
+        if source_time == previous_source_time:
+            return
+        source_url = payload.get("source_url") or payload.get("source_page")
+        row_count = len(payload.get("feeds") or {}) if dataset == "berthing/feeds" else len(payload.get("rows") or [])
+        validation = {"passed": True, "kind": "official_adapter_refresh",
+                      "row_count": row_count,
+                      "schema_version": payload.get("schema_version")}
+        result = await asyncio.to_thread(
+            cloud_snapshot_mirror.store.publish_json, dataset, payload,
+            source_url=source_url if isinstance(source_url, str) else None,
+            source_observed_at=source_time, validation=validation,
+        )
+        cloud_snapshot_mirror.mark_published(dataset, result["sha256"])
+    except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError) as exc:
+        log.warning("Cloud refresh was not durably published: dataset=%s kind=%s", dataset, type(exc).__name__)
+        raise HTTPException(503, "Refresh finished but its private snapshot was not published") from exc
 
 
 def _init_ais_trail_db() -> None:
@@ -234,7 +344,8 @@ def _init_ais_trail_db() -> None:
             )
 
 
-_init_ais_trail_db()
+if RUN_BACKGROUND_COLLECTORS:
+    _init_ais_trail_db()
 
 TRACKERS = {
     "coal_plants": {"label": "Coal Plants", "file": "coal_plants.csv.gz", "icon": "🔥"},
@@ -545,12 +656,28 @@ def _npp_quarterly_stock_and_plants(npp_daily_coal: pd.DataFrame) -> tuple[list[
             if not valid.empty:
                 latest = valid["date"].max()
                 selected = valid[valid["date"] == latest].sort_values(["state", "station"], na_position="last")
+                def finite_number(value: Any) -> float | None:
+                    try:
+                        number = float(value)
+                    except (TypeError, ValueError):
+                        return None
+                    return number if math.isfinite(number) else None
+
                 for row in selected.itertuples():
+                    actual_stock = finite_number(getattr(row, "actual_stock_000t", None))
+                    daily_requirement = finite_number(getattr(row, "daily_req_000t", None))
+                    reported_days = finite_number(getattr(row, "stock_days", None))
+                    calculated_days = (actual_stock / daily_requirement
+                                       if reported_days is None and actual_stock is not None
+                                       and daily_requirement is not None and daily_requirement > 0 else None)
                     plants.append({"date": latest.strftime("%Y-%m-%d"), "state": str(getattr(row, "state", "") or "—"),
                                    "genco": str(getattr(row, "genco", "") or "—"), "mode": str(getattr(row, "mode", "") or "—"),
                                    "station": str(getattr(row, "station", "") or "—"),
-                                   "capacity_mw": getattr(row, "capacity_mw", None), "daily_req_000t": getattr(row, "daily_req_000t", None),
-                                   "actual_stock_000t": getattr(row, "actual_stock_000t", None), "stock_days": getattr(row, "stock_days", None)})
+                                   "capacity_mw": finite_number(getattr(row, "capacity_mw", None)),
+                                   "daily_req_000t": daily_requirement,
+                                   "actual_stock_000t": actual_stock,
+                                   "stock_days": reported_days if reported_days is not None else calculated_days,
+                                   "stock_days_basis": "reported" if reported_days is not None else "calculated" if calculated_days is not None else "unavailable"})
         except (OSError, ValueError, pd.errors.ParserError):
             plants = []
     return quarterly, plants, (plants[0]["date"] if plants else None)
@@ -2036,6 +2163,7 @@ _MUTATING_ADMIN_PREFIXES = (
     "/api/weather/cyclones/refresh",
     "/api/river-levels/refresh",
     "/api/coal/refresh",
+    "/api/berthing-status/refresh",
 )
 
 
@@ -2071,7 +2199,14 @@ async def security_and_rate_limit(request: Request, call_next):
                     {"detail": "Administrator token required for this operation."},
                     status_code=401,
                 )
+    await _sync_cloud_snapshots(path)
+    prior_source_time = _refresh_source_time(path) if request.method == "POST" else None
     response = await call_next(request)
+    if request.method == "POST" and response.status_code < 400 and path in CLOUD_REFRESH_FILES:
+        try:
+            await _publish_cloud_refresh(path, prior_source_time)
+        except HTTPException as exc:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
@@ -2097,6 +2232,11 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 @app.get("/")
 async def root():
     return FileResponse(BASE_DIR / "static" / "index.html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(status_code=204)
 
 class ChatRequest(BaseModel):
     message: str
@@ -3134,6 +3274,9 @@ async def get_map_points(
     status: Optional[str] = None,
     country: Optional[str] = None,
     categories: Optional[str] = None,
+    port_category: Optional[str] = None,
+    commodities: Optional[str] = None,
+    include_secondary: bool = False,
     countries: Optional[str] = None,
     harbor_sizes: Optional[str] = None,
     q: Optional[str] = None,
@@ -3149,6 +3292,9 @@ async def get_map_points(
         filtered = ports.filtered(
             q=q,
             categories=_csv_values(categories),
+            port_category=port_category,
+            commodities=_csv_values(commodities),
+            include_secondary=include_secondary,
             countries=selected_countries,
             harbor_sizes=_csv_values(harbor_sizes),
             min_channel_m=min_channel_m,
@@ -3414,11 +3560,131 @@ def _csv_values(value: Optional[str]) -> List[str]:
 
 
 def _berthing_json(name: str) -> dict[str, Any]:
+    if name not in BERTHING_FEED_FILES:
+        return {}
+    if cloud_snapshot_mirror is not None or berthing_refresh_manager.last_report is not None:
+        mirrored = UPLOAD_DIR / "_berthing_status/all_feeds.json"
+        try:
+            feeds = json.loads(mirrored.read_text(encoding="utf-8")).get("feeds", {})
+            if isinstance(feeds.get(name), dict):
+                return feeds[name]
+        except (OSError, ValueError):
+            pass
     path = BERTHING_DATA_DIR / name
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
+
+
+@app.get("/api/berthing-status/feed/{name}")
+def berthing_status_feed(name: str):
+    if name not in BERTHING_FEED_FILES:
+        raise HTTPException(404, "Unknown berthing feed")
+    return _berthing_json(name)
+
+
+@app.post("/api/berthing-status/refresh")
+async def refresh_berthing_status(force: bool = Query(True)):
+    try:
+        return await berthing_refresh_manager.refresh(force=force)
+    except Exception as exc:
+        berthing_refresh_manager.last_error = str(exc)
+        raise HTTPException(503, f"Berthing feed refresh failed: {exc}") from exc
+
+
+@app.get("/api/berthing-status/refresh-status")
+def berthing_refresh_status():
+    latest = berthing_refresh_manager.current_generated_at()
+    return {
+        "generated_at": latest.isoformat() if latest else None,
+        "last_report": berthing_refresh_manager.last_report or _last_persisted_run(),
+        "last_error": berthing_refresh_manager.last_error,
+        "background_enabled": RUN_BACKGROUND_COLLECTORS,
+        "next_check_at": _next_berthing_check_at(latest, berthing_refresh_manager.interval_seconds),
+        "scheduler_mode": "local_background" if RUN_BACKGROUND_COLLECTORS else "cloud_cron",
+        "interval_seconds": berthing_refresh_manager.interval_seconds,
+    }
+
+
+def _last_persisted_run() -> dict[str, Any] | None:
+    runs_path = UPLOAD_DIR / "_berthing_refresh" / "runs.jsonl"
+    if not runs_path.is_file():
+        return None
+    try:
+        lines = [line.strip() for line in runs_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return json.loads(lines[-1]) if lines else None
+    except (OSError, ValueError):
+        return None
+
+
+def _next_berthing_check_at(latest: datetime | None, interval_seconds: int) -> str:
+    now_utc = datetime.now(timezone.utc)
+    if RUN_BACKGROUND_COLLECTORS:
+        candidate = (latest + timedelta(seconds=interval_seconds)) if latest else now_utc
+        if candidate < now_utc:
+            candidate = now_utc + timedelta(minutes=1)
+        return candidate.isoformat()
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now_ist = now_utc.astimezone(ist)
+    slots = ((5, 47), (8, 17), (11, 47), (17, 47), (23, 47))
+    candidates = [
+        now_ist.replace(hour=h, minute=m, second=0, microsecond=0) + timedelta(days=offset)
+        for offset in (0, 1)
+        for h, m in slots
+    ]
+    upcoming = [slot for slot in candidates if slot > now_ist]
+    return upcoming[0].astimezone(timezone.utc).isoformat() if upcoming else (now_utc + timedelta(hours=6)).isoformat()
+
+
+@app.api_route("/api/cron/berthing-refresh", methods=["GET", "POST"])
+async def cron_berthing_refresh(request: Request):
+    cron_secret = os.getenv("CRON_SECRET", "").strip()
+    admin_token = os.getenv("APP_ADMIN_TOKEN", "").strip()
+    auth_header = request.headers.get("authorization", "")
+    header_token = request.headers.get("X-Admin-Token", "")
+    token_ok = (
+        (cron_secret and hmac.compare_digest(auth_header, f"Bearer {cron_secret}"))
+        or (admin_token and hmac.compare_digest(header_token, admin_token))
+    )
+    auth_required = bool(
+        os.getenv("VERCEL")
+        or os.getenv("SUPABASE_URL", "").strip()
+        or access_control.config.enabled
+        or cron_secret
+        or admin_token
+    )
+    if auth_required and not token_ok:
+        raise HTTPException(401, "Cron secret or automation token required")
+    try:
+        return await berthing_refresh_manager.refresh(force=True)
+    except Exception as exc:
+        berthing_refresh_manager.last_error = str(exc)
+        raise HTTPException(503, f"Scheduled berthing refresh failed: {exc}") from exc
+
+
+@app.get("/api/berthing-status/archive/dates")
+def berthing_archive_dates():
+    try:
+        return BerthingArchiveStore.from_env().dates()
+    except ValueError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "Private berthing archive is unavailable") from exc
+
+
+@app.get("/api/berthing-status/archive")
+def berthing_archive(day: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$")):
+    try:
+        store = BerthingArchiveStore.from_env()
+    except ValueError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    try:
+        return store.snapshots(day)
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid archive date") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "Private berthing archive is unavailable") from exc
 
 
 @app.get("/api/berthing-status")
@@ -3428,27 +3694,67 @@ def berthing_status(
 ):
     """Return the reviewed berthing snapshot with explicit evidence labels."""
     official = _berthing_json("vessels.json")
-    official_rows = list(official.get("vessels") or [])
+    official_rows = []
+    for filename in ("vessels.json", "supplemental-ports.json", "adani-ports.json",
+                     "kamarajar-port.json", "deendayal-port.json", "voc-port.json",
+                     "mormugao-port.json", "kakinada-port.json", "visakhapatnam-port.json",
+                     "new-mangalore-port.json"):
+        for row in (_berthing_json(filename).get("vessels") or []):
+            if "voceanship.com" not in str(row.get("source_url") or "").lower():
+                official_rows.append(row)
     supplements = []
-    for filename, label in (("v-ocean-ports.json", "Third-party addition/fallback"), ("adani-ports.json", "Third-party addition/fallback")):
+    for filename, label in (("v-ocean-ports.json", "Third-party addition/fallback"),):
         for row in (_berthing_json(filename).get("vessels") or []):
             supplements.append({**row, "evidence_type": row.get("evidence_type") or label})
     rows = []
+    seen_official = set()
+    now_ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    def current_berth_evidence(row):
+        status = str(row.get("vessel_status") or "").lower()
+        if any(word in status for word in ("sailed", "departed", "completed")):
+            return True
+        report_date = str(row.get("source_report_date") or row.get("report_date") or "")[:10]
+        try:
+            age = (now_ist.date() - datetime.fromisoformat(report_date).date()).days
+            return age in (0, 1)
+        except ValueError:
+            pass
+        retrieved = str(row.get("source_retrieved_at") or row.get("retrieved_at") or "")
+        try:
+            checked = datetime.fromisoformat(retrieved.replace("Z", "+00:00"))
+            return checked.tzinfo is not None and timedelta(0) <= now_ist - checked <= timedelta(hours=36)
+        except ValueError:
+            return False
     for row in official_rows:
+        if not current_berth_evidence(row):
+            continue
+        identity = (str(row.get("port_name") or "").casefold(),
+                    re.sub(r"\W+", "", str(row.get("vessel_name") or "").casefold()),
+                    str(row.get("report_date") or row.get("source_report_date") or "")[:10])
+        if identity in seen_official:
+            continue
+        seen_official.add(identity)
         rows.append({**row, "berth": row.get("berth") or row.get("berth_no"), "eta": row.get("eta") or row.get("arrival_date"), "etc": row.get("etc") or row.get("etc_etd"), "evidence_type": row.get("evidence_type") or "Official reported"})
-    rows.extend([{**row, "berth": row.get("berth") or row.get("berth_no"), "eta": row.get("eta") or row.get("arrival_date"), "etc": row.get("etc") or row.get("etc_etd")} for row in supplements])
+    rows.extend([{**row, "berth": row.get("berth") or row.get("berth_no"), "eta": row.get("eta") or row.get("arrival_date"), "etc": row.get("etc") or row.get("etc_etd")} for row in supplements if current_berth_evidence(row)])
+    ai = _berthing_json("meta-berthing-candidates.json")
+    ai_rows = [row for row in (ai.get("vessels") or []) if
+               (str(row.get("port_name") or "").casefold(),
+                re.sub(r"\W+", "", str(row.get("vessel_name") or "").casefold()),
+                str(row.get("report_date") or "")[:10]) not in seen_official]
+    rows.extend([{**row, "berth": row.get("berth_no"), "eta": row.get("eta"), "etc": row.get("etc")}
+                 for row in ai_rows])
     def matches(row):
         hay = " ".join(str(row.get(key) or "") for key in ("port_name", "terminal", "berth", "vessel_name", "imo", "mmsi")).lower()
         return (not port or port.lower() in str(row.get("port_name") or "").lower()) and (not status or status.lower() in str(row.get("vessel_status") or "").lower()) and (not evidence or evidence.lower() in str(row.get("evidence_type") or "").lower()) and (not q or q.lower() in hay)
     rows = [row for row in rows if matches(row)]
     source_status = _berthing_json("official-source-status.json")
-    return {"generated_at": official.get("generated_at"), "rows": rows, "ports": source_status.get("ports") or [], "feeds": source_status.get("feeds") or [], "coverage": {"official_rows": len(official_rows), "supplemental_rows": len(supplements), "matched_rows": len(rows), "status": "source-labelled snapshot"}, "limitations": "Official line-ups are primary. AIS position is not treated as confirmed berth occupancy; unavailable or stale ports remain labelled in source status."}
+    return {"generated_at": source_status.get("generated_at") or official.get("generated_at"), "rows": rows, "ports": source_status.get("ports") or [], "feeds": source_status.get("feeds") or [], "meta_sources": ai.get("sources") or [], "coverage": {"official_rows": len(seen_official), "stored_official_rows": len(official_rows), "supplemental_rows": len(supplements), "ai_candidate_rows": len(ai_rows), "matched_rows": len(rows), "status": "source-labelled snapshot"}, "limitations": "Official line-ups are primary. AI-assisted rows are dated, quote-backed dry-bulk candidates requiring source verification. Stale active positions are excluded. AIS position is not treated as confirmed berth occupancy; unavailable or stale ports remain labelled in source status."}
 
 
 @app.get("/api/berthing-status/export")
 def berthing_status_export(port: str | None = None, status: str | None = None, evidence: str | None = None, q: str | None = None):
     payload = berthing_status(port=port, status=status, evidence=evidence, q=q)
-    fields = ["port_name", "terminal", "berth", "vessel_name", "imo", "mmsi", "vessel_status", "eta", "etc", "evidence_type", "source_name", "source_url", "report_date"]
+    fields = ["port_name", "terminal", "berth", "vessel_name", "imo", "mmsi", "vessel_status", "eta", "etc", "evidence_type", "source_name", "source_url", "report_date", "source_report_date", "source_retrieved_at", "freshness_status", "evidence_quote"]
     output = io.StringIO(); writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore"); writer.writeheader(); writer.writerows(payload["rows"])
     return Response(content=output.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=berthing-status.csv"})
 
@@ -3457,6 +3763,9 @@ def berthing_status_export(port: str | None = None, status: str | None = None, e
 async def list_ports(
     q: Optional[str] = None,
     categories: Optional[str] = None,
+    port_category: Optional[str] = None,
+    commodities: Optional[str] = None,
+    include_secondary: bool = False,
     countries: Optional[str] = None,
     harbor_sizes: Optional[str] = None,
     min_channel_m: Optional[float] = None,
@@ -3468,6 +3777,9 @@ async def list_ports(
     filtered = ports.filtered(
         q=q,
         categories=_csv_values(categories),
+        port_category=port_category,
+        commodities=_csv_values(commodities),
+        include_secondary=include_secondary,
         countries=_csv_values(countries),
         harbor_sizes=_csv_values(harbor_sizes),
         min_channel_m=min_channel_m,
@@ -3501,6 +3813,7 @@ def _run_coal_refresh() -> Dict[str, Any]:
     """Refresh Ministry and NPP source families without replacing good data on failure."""
     updated, stale, details = [], [], {}
     for family, filename, timeout in (
+        ("Ministry monthly coal and NPP monthly generation", "fetch_coal_dashboard_monthly.py", 300),
         ("Ministry of Coal", "refresh_coal_workspace_latest.py", 180),
         ("NPP daily fuel and generation", "update_npp_daily.py", 120),
     ):
@@ -3523,6 +3836,11 @@ def _run_coal_refresh() -> Dict[str, Any]:
                                    "failures": report.get("failures", [])}
                 if report.get("failures"):
                     stale.append(family + " (some report dates unavailable)")
+            elif filename == "fetch_coal_dashboard_monthly.py":
+                report = json.loads(completed.stdout)
+                details[family] = report
+                if report.get("coal_errors") or report.get("power_errors"):
+                    stale.append(family + " (some official periods unavailable)")
             else:
                 details[family] = "Refresh completed"
         except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
@@ -3775,10 +4093,13 @@ async def coal_analysis():
 
 @app.get("/api/coal/master/coverage")
 def coal_master_coverage():
-    """Authenticated inventory of the local, validated NPP master database."""
+    """Authenticated inventory of the validated NPP master source."""
     database = DATA_DIR / "india_coal_master" / "npp_master.duckdb"
     if not database.is_file():
-        raise HTTPException(503, "NPP master database has not been built on this server.")
+        snapshot = DATA_DIR / "india_coal_master" / "ui" / "npp_master_coverage.json"
+        if snapshot.is_file():
+            return json.loads(snapshot.read_text(encoding="utf-8"))
+        raise HTTPException(503, "NPP master coverage snapshot is unavailable.")
     with duckdb.connect(str(database), read_only=True) as connection:
         sources = connection.execute(
             "SELECT table_name, file_name, reliability, grain, rows, first_period, last_period "
@@ -3868,11 +4189,13 @@ def export_coal_comparison(
 async def coal_dashboard(
     tab: str = Query("overview"),
     start: str = Query("2023-05"),
-    end: str = Query("2026-08"),
+    end: str | None = Query(None),
     frequency: str = Query("monthly"),
     focus: str = Query("all"),
     comparison: str = Query("previous_period"),
 ):
+    if end is None:
+        end = max(coal_dashboard_periods()["periods"], default=start)
     return _coal_dashboard_payload(tab, start, end, frequency, focus, comparison)
 
 
@@ -3880,12 +4203,14 @@ async def coal_dashboard(
 async def export_coal_dashboard(
     tab: str = Query("overview"),
     start: str = Query("2023-05"),
-    end: str = Query("2026-08"),
+    end: str | None = Query(None),
     frequency: str = Query("monthly"),
     focus: str = Query("all"),
     comparison: str = Query("previous_period"),
     format: str = Query("xlsx", pattern="^(xlsx|csv)$"),
 ):
+    if end is None:
+        end = max(coal_dashboard_periods()["periods"], default=start)
     payload = _coal_dashboard_payload(tab, start, end, frequency, focus, comparison)
     frame = pd.DataFrame(payload["rows"], columns=payload["columns"])
     filename = f"india_coal_{tab}_{frequency}_{start}_to_{end}"
@@ -4150,10 +4475,11 @@ async def export_coal_data(
 
 from voyage_analysis import create_voyage_router
 from port_activity import ActivityStore, create_activity_router
-activity_store = ActivityStore(UPLOAD_DIR / '_port_activity' / 'activity.sqlite3')
 app.include_router(create_voyage_router(ports, _compute_route, _port_approach, BASE_DIR,
     preferred_route=lambda a,b,avoid: _compute_curated_corridor(a.get('port_id'),b.get('port_id'),12,avoid)))
-app.include_router(create_activity_router(activity_store, AIS_TRAIL_DB_PATH, BASE_DIR))
+if RUN_BACKGROUND_COLLECTORS:
+    activity_store = ActivityStore(UPLOAD_DIR / '_port_activity' / 'activity.sqlite3')
+    app.include_router(create_activity_router(activity_store, AIS_TRAIL_DB_PATH, BASE_DIR))
 
 @app.get("/api/zones")
 async def get_zones():
@@ -4922,7 +5248,7 @@ class AisLiveManager:
             await asyncio.gather(self.task, return_exceptions=True)
 
 
-ais_live_manager = AisLiveManager()
+ais_live_manager = AisLiveManager() if RUN_BACKGROUND_COLLECTORS else None
 imd_coastal_weather_manager = ImdCoastalWeatherManager(
     IMD_COASTAL_CACHE_PATH
 )
@@ -4932,6 +5258,8 @@ bmkg_marine_weather_manager = BmkgMarineWeatherManager(
 )
 sea_marine_weather_manager = SeaMarineWeatherManager(SEA_MARINE_CACHE_PATH)
 major_port_weather_manager = MajorPortWeatherManager(MAJOR_PORT_WEATHER_CACHE_PATH)
+port_weather_manager = PortWeatherManager(PORT_WEATHER_CACHE_PATH, BASE_DIR / "static" / "js" / "port-weather-data.js")
+hormuz_monitor = HormuzPublicFeedManager(UPLOAD_DIR / "_hormuz_ais" / "latest.json", DATA_DIR / "hormuz_reference.json")
 authority_notice_manager = AuthorityNoticeManager(UPLOAD_DIR / "_authority_notices" / "latest.json")
 configure_notice_manager(authority_notice_manager)
 outlook_engine = OutlookEngine(ports.ports, json.loads((DATA_DIR / "port_operating_rules.json").read_text(encoding="utf-8"))["rules"])
@@ -4941,7 +5269,8 @@ _outlook_lock = asyncio.Lock()
 
 @app.on_event("startup")
 async def start_authority_notice_collection():
-    authority_notice_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        authority_notice_manager.start()
 
 
 @app.on_event("shutdown")
@@ -5018,12 +5347,13 @@ river_level_manager = RiverLevelManager(RIVER_LEVEL_CACHE_PATH)
 news_intelligence_manager = NewsIntelligenceManager(
     NEWS_CACHE_PATH, NEWS_CACHE_TTL_SECONDS
 )
+berthing_refresh_manager = BerthingRefreshManager(BASE_DIR, UPLOAD_DIR)
 
 
 @app.on_event("startup")
 async def start_ais_background_collection():
     """Collect the priority Asia feed even when no browser is showing the layer."""
-    if not AISSTREAM_API_KEY:
+    if not RUN_BACKGROUND_COLLECTORS or not AISSTREAM_API_KEY:
         return
     boxes: List[List[List[float]]] = []
     for region in AIS_BACKGROUND_REGION_IDS:
@@ -5034,48 +5364,70 @@ async def start_ais_background_collection():
 @app.on_event("startup")
 async def start_imd_coastal_weather_collection():
     """Refresh official coastal bulletins without delaying app startup."""
-    imd_coastal_weather_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        imd_coastal_weather_manager.start()
 
 
 @app.on_event("startup")
 async def start_bmkg_marine_weather_collection():
     """Refresh official Indonesian maritime forecasts in the background."""
-    bmkg_marine_weather_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        bmkg_marine_weather_manager.start()
 
 
 @app.on_event("startup")
 async def start_sea_marine_weather_collection():
     """Refresh official Southeast Asian marine forecasts in the background."""
-    sea_marine_weather_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        sea_marine_weather_manager.start()
 
 
 @app.on_event("startup")
 async def start_major_port_weather_collection():
     """Refresh keyless official forecasts for major dry-bulk ports worldwide."""
-    major_port_weather_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        major_port_weather_manager.start()
+        port_weather_manager.start()
+        hormuz_monitor.start()
 
 
 @app.on_event("startup")
 async def start_global_cyclone_collection():
     """Refresh the global GDACS tropical-cyclone layer in the background."""
-    global_cyclone_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        global_cyclone_manager.start()
 
 
 @app.on_event("startup")
 async def start_river_level_collection():
     """Refresh official navigable-waterway gauges without delaying startup."""
-    river_level_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        river_level_manager.start()
 
 
 @app.on_event("startup")
 async def start_news_intelligence_collection():
     """Warm the focused news cache only when a NewsData credential is configured."""
-    news_intelligence_manager.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        news_intelligence_manager.start()
 
 
 @app.on_event("startup")
 async def start_india_source_monitor():
-    india_source_monitor.start()
+    if RUN_BACKGROUND_COLLECTORS:
+        india_source_monitor.start()
+
+
+@app.on_event("startup")
+async def start_berthing_refresh_collection():
+    """Refresh official berthing line-up feeds in the background locally."""
+    if RUN_BACKGROUND_COLLECTORS:
+        berthing_refresh_manager.start()
+
+
+@app.on_event("shutdown")
+async def stop_berthing_refresh_collection():
+    await berthing_refresh_manager.stop()
 
 
 @app.on_event("shutdown")
@@ -5090,7 +5442,8 @@ async def india_sources():
 
 @app.on_event("shutdown")
 async def stop_ais_live_manager():
-    await ais_live_manager.stop()
+    if ais_live_manager is not None:
+        await ais_live_manager.stop()
 
 
 @app.on_event("shutdown")
@@ -5111,6 +5464,8 @@ async def stop_sea_marine_weather_collection():
 @app.on_event("shutdown")
 async def stop_major_port_weather_collection():
     await major_port_weather_manager.stop()
+    await port_weather_manager.stop()
+    await hormuz_monitor.stop()
 
 
 @app.on_event("shutdown")
@@ -5243,10 +5598,34 @@ async def bmkg_marine_weather(hours: int = Query(0, ge=0, le=96)):
             raise HTTPException(
                 503, f"BMKG maritime weather is temporarily unavailable: {exc}"
             ) from exc
+    return _indonesia_weather_payload(hours)
+
+
+def _indonesia_weather_payload(hours: int) -> Dict[str, Any]:
+    """Keep BMKG lineage, adding a separately attributed current port fallback."""
     payload = bmkg_marine_weather_manager.selected_payload(hours)
-    payload["rows"] = normalize_coastal_weather_rows(
+    bmkg_rows = normalize_coastal_weather_rows(
         payload.get("rows", []), fetched_at=payload.get("fetched_at")
     )
+    fallback = major_port_weather_manager.selected_payload("Indonesia", hours)
+    fallback_rows = normalize_coastal_weather_rows(
+        fallback.get("rows", []), fetched_at=fallback.get("fetched_at")
+    )
+    fallback_rows = [row for row in fallback_rows if row.get("freshness_status") == "current"]
+    payload["rows"] = bmkg_rows + fallback_rows
+    payload["fallback_provider"] = "MET Norway" if fallback_rows else None
+    payload["fallback_port_count"] = len({row.get("location_name") for row in fallback_rows})
+    payload["fallback_fetched_at"] = fallback.get("fetched_at") if fallback_rows else None
+    payload["coverage_note"] = (
+        str(payload.get("coverage_note") or "") +
+        " Current MET Norway atmospheric point forecasts are shown separately for selected "
+        "Indonesian port approaches while BMKG is unavailable; no wave height or port closure is inferred."
+    )
+    review_path = UPLOAD_DIR / "_major_port_weather" / "meta_source_review.json"
+    try:
+        payload["meta_source_review"] = json.loads(review_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        payload["meta_source_review"] = {"status": "not_run"}
     return payload
 
 
@@ -5260,11 +5639,7 @@ async def refresh_bmkg_marine_weather(hours: int = Query(0, ge=0, le=96)):
             raise HTTPException(
                 503, f"BMKG maritime weather refresh failed: {exc}"
             ) from exc
-    payload = bmkg_marine_weather_manager.selected_payload(hours)
-    payload["rows"] = normalize_coastal_weather_rows(
-        payload.get("rows", []), fetched_at=payload.get("fetched_at")
-    )
-    return payload
+    return _indonesia_weather_payload(hours)
 
 
 @app.get("/api/bmkg/marine-weather/export.csv")
@@ -5406,6 +5781,27 @@ async def refresh_major_port_weather(
     return payload
 
 
+@app.get("/api/port-weather")
+async def port_weather_snapshot(warm: bool = Query(False)):
+    if warm and not port_weather_manager.payload.get("ports") and not port_weather_manager.in_cooldown():
+        try:
+            return await port_weather_manager.refresh(force=False)
+        except Exception as exc:
+            port_weather_manager.last_error = str(exc)[:200]
+    return port_weather_manager.response_payload()
+
+
+@app.post("/api/port-weather/refresh")
+async def refresh_port_weather(force: bool = Query(False)):
+    try:
+        return await port_weather_manager.refresh(force=force)
+    except Exception as exc:
+        port_weather_manager.last_error = str(exc)[:200]
+        if port_weather_manager.payload.get("ports"):
+            return port_weather_manager.response_payload()
+        raise HTTPException(503, f"Port weather refresh failed: {exc}") from exc
+
+
 @app.get("/api/weather/cyclones")
 async def global_cyclones():
     if not global_cyclone_manager.payload:
@@ -5414,6 +5810,15 @@ async def global_cyclones():
         except Exception as exc:
             raise HTTPException(503, f"Global cyclone data is temporarily unavailable: {exc}") from exc
     payload = dict(global_cyclone_manager.payload)
+    payload.setdefault("active_count", len(payload.get("rows", [])))
+    payload.setdefault("feed_status", "active_events" if payload["active_count"] else "no_active_events")
+    payload.setdefault("last_successful_check_at", payload.get("fetched_at"))
+    payload.setdefault(
+        "status_message",
+        f"{payload['active_count']} active tropical cyclones reported by GDACS."
+        if payload["active_count"] else
+        "No active tropical cyclones are currently reported by GDACS.",
+    )
     payload["rows"] = normalize_coastal_weather_rows(
         payload.get("rows", []), fetched_at=payload.get("fetched_at")
     )
@@ -5429,6 +5834,15 @@ async def refresh_global_cyclones():
         if not global_cyclone_manager.payload:
             raise HTTPException(503, f"Global cyclone refresh failed: {exc}") from exc
     payload = dict(global_cyclone_manager.payload)
+    payload.setdefault("active_count", len(payload.get("rows", [])))
+    payload.setdefault("feed_status", "active_events" if payload["active_count"] else "no_active_events")
+    payload.setdefault("last_successful_check_at", payload.get("fetched_at"))
+    payload.setdefault(
+        "status_message",
+        f"{payload['active_count']} active tropical cyclones reported by GDACS."
+        if payload["active_count"] else
+        "No active tropical cyclones are currently reported by GDACS.",
+    )
     payload["rows"] = normalize_coastal_weather_rows(
         payload.get("rows", []), fetched_at=payload.get("fetched_at")
     )
@@ -5975,6 +6389,28 @@ async def refresh_market_news():
     return await news_intelligence_manager.refresh(force=True)
 
 
+@app.get("/api/news/collector/status")
+async def meta_news_collector_status():
+    status = CollectorStore(NEWS_CACHE_DIR / "meta_collector.sqlite3").status()
+    status["local_available"] = sys.platform == "win32" and not os.getenv("RENDER") and not os.getenv("WEBSITE_HOSTNAME")
+    return status
+
+
+@app.post("/api/news/collector/run")
+async def run_meta_news_collector(request: Request):
+    if sys.platform != "win32" or os.getenv("RENDER") or os.getenv("WEBSITE_HOSTNAME"):
+        raise HTTPException(403, "The Meta collector is configured for the local Windows dashboard only")
+    if request.client is None or request.client.host not in {"127.0.0.1", "::1", "testclient"}:
+        raise HTTPException(403, "Manual collection is available on localhost only")
+    if not os.getenv("META_MODEL_API_KEY", "").strip():
+        raise HTTPException(409, "Configure META_MODEL_API_KEY on this computer before a live run")
+    command = [sys.executable, str(BASE_DIR / "scripts" / "run_meta_news_collector.py"),
+               "--news-dir", str(NEWS_CACHE_DIR)]
+    subprocess.Popen(command, cwd=BASE_DIR, close_fds=True,
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return {"queued": True, "message": "Local collector started; check run history for the result"}
+
+
 @app.get("/api/river-levels/export.csv")
 async def export_river_levels_csv():
     if not river_level_manager.payload:
@@ -6026,6 +6462,7 @@ async def ais_status():
         ).fetchone()[0]
     return {
         "configured": bool(AISSTREAM_API_KEY),
+        "hormuz_public_available": True,
         "provider": "AISStream.io",
         "background_collection": bool(
             AISSTREAM_API_KEY and ais_live_manager.task
@@ -6038,13 +6475,123 @@ async def ais_status():
     }
 
 
+def _boxes_overlap_hormuz(boxes: list[list[list[float]]]) -> bool:
+    for box in boxes:
+        if len(box) != 2:
+            continue
+        s, w = box[0]
+        n, e = box[1]
+        if s <= HORMUZ_BBOX["north"] and n >= HORMUZ_BBOX["south"] and w <= HORMUZ_BBOX["east"] and e >= HORMUZ_BBOX["west"]:
+            return True
+    return False
+
+
+def _merge_hormuz_vessels(
+    live_vessels: list[dict[str, Any]],
+    public_vessels: list[dict[str, Any]],
+    *,
+    query: str,
+    mmsis: list[str],
+    max_vessels: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    by_mmsi: dict[str, dict[str, Any]] = {}
+    ordered: list[dict[str, Any]] = []
+    for row in live_vessels:
+        key = str(row.get("mmsi") or "")
+        entry = {**row}
+        if key:
+            by_mmsi[key] = entry
+        ordered.append(entry)
+
+    q_fold = query.casefold() if query else ""
+    mmsi_set = set(mmsis)
+    public_added = 0
+    for pub in public_vessels:
+        key = str(pub.get("mmsi") or "")
+        if not key:
+            continue
+        if mmsi_set and key not in mmsi_set:
+            continue
+        if q_fold:
+            hay = " ".join(
+                str(pub.get(k) or "") for k in ("name", "mmsi", "imo", "destination", "flag", "zone")
+            ).casefold()
+            if q_fold not in hay:
+                continue
+        existing = by_mmsi.get(key)
+        if existing is not None:
+            for field in ("flag", "draught", "dwt", "zone", "category_bucket"):
+                if existing.get(field) is None and pub.get(field) is not None:
+                    existing[field] = pub[field]
+            existing["source_feed"] = "aisstream+hormuz_public_ais"
+            existing.setdefault("attribution", pub.get("attribution"))
+        else:
+            entry = {**pub}
+            by_mmsi[key] = entry
+            ordered.append(entry)
+            public_added += 1
+
+    def in_hormuz_bbox(row: dict[str, Any]) -> bool:
+        lat = float(row.get("lat") or 0)
+        lon = float(row.get("lon") or 0)
+        return HORMUZ_BBOX["south"] <= lat <= HORMUZ_BBOX["north"] and HORMUZ_BBOX["west"] <= lon <= HORMUZ_BBOX["east"]
+
+    in_hormuz = [v for v in ordered if in_hormuz_bbox(v)]
+    outside_hormuz = [v for v in ordered if not in_hormuz_bbox(v)]
+    prioritized = in_hormuz + outside_hormuz
+    capped = prioritized[: max(1, min(max_vessels, 2000))]
+    hormuz_rows = [v for v in capped if in_hormuz_bbox(v)]
+    categories = {"Cargo": 0, "Tankers": 0, "LNG/LPG": 0, "Passenger": 0, "Other": 0}
+    for row in hormuz_rows:
+        bucket = row.get("category_bucket") or _hormuz_bucket(row.get("ship_type"))
+        categories[bucket] = categories.get(bucket, 0) + 1
+    return capped, {
+        "vessel_count": len(hormuz_rows),
+        "live_count": max(0, len(hormuz_rows) - public_added),
+        "public_added_count": public_added,
+        "categories": categories,
+        "attribution": "hormuz.data-tracking.net (CC BY 4.0)",
+    }
+
+
+@app.get("/api/ais/hormuz/reference")
+def ais_hormuz_reference():
+    return hormuz_monitor.reference()
+
+
+@app.get("/api/ais/hormuz")
+async def ais_hormuz_snapshot(
+    south: float = Query(default=HORMUZ_BBOX["south"], ge=-90.0, le=90.0),
+    west: float = Query(default=HORMUZ_BBOX["west"], ge=-180.0, le=180.0),
+    north: float = Query(default=HORMUZ_BBOX["north"], ge=-90.0, le=90.0),
+    east: float = Query(default=HORMUZ_BBOX["east"], ge=-180.0, le=180.0),
+    force: bool = Query(default=False),
+):
+    if not hormuz_monitor.payload.get("vessels") or force or not hormuz_monitor._is_fresh():
+        await hormuz_monitor.refresh(force=force)
+    return hormuz_monitor.response_payload(south=south, west=west, north=north, east=east)
+
+
+@app.get("/api/ais/hormuz/track/{mmsi}")
+async def ais_hormuz_track(
+    mmsi: str,
+    hours: int = Query(default=48, ge=1, le=360),
+):
+    try:
+        return await hormuz_monitor.get_track(mmsi, hours=hours)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
 @app.post("/api/ais/snapshot")
 async def ais_snapshot(req: AisSnapshotRequest):
-    if not AISSTREAM_API_KEY:
-        raise HTTPException(
-            503,
-            "AIS is not configured. Add AISSTREAM_API_KEY to the server environment.",
-        )
+    pre_regions = [str(r) for r in (req.regions or []) if str(r) == "current" or str(r) in AIS_REGION_BOXES]
+    pre_hormuz = "hormuz" in pre_regions or "gulf" in pre_regions or (
+        float(req.south) <= HORMUZ_BBOX["north"] and float(req.north) >= HORMUZ_BBOX["south"]
+        and float(req.west) <= HORMUZ_BBOX["east"] and float(req.east) >= HORMUZ_BBOX["west"]
+    )
+    if not pre_hormuz and not AISSTREAM_API_KEY:
+        raise HTTPException(503, "AIS is not configured. Add AISSTREAM_API_KEY to the server environment.")
     south = max(-90.0, min(90.0, float(req.south)))
     north = max(-90.0, min(90.0, float(req.north)))
     west = max(-180.0, min(180.0, float(req.west)))
@@ -6084,29 +6631,47 @@ async def ais_snapshot(req: AisSnapshotRequest):
         boxes = [[[-90.0, -180.0], [90.0, 180.0]]]
     elif mmsis:
         boxes = [[[-90.0, -180.0], [90.0, 180.0]]]
-    await ais_live_manager.configure(boxes, mmsis=mmsis)
-    await ais_live_manager.wait_for_data(
-        timeout=min(float(req.timeout_sec or 2.0), 3.0)
-    )
-    vessels = ais_live_manager.snapshot(
-        south,
-        north,
-        west,
-        east,
-        query or None,
-        mmsis,
-        max(1, min(int(req.max_vessels), 1000)),
-        boxes=boxes,
-    )
-    if ais_live_manager.last_error and not vessels:
-        raise HTTPException(
-            502, f"AIS live feed error: {ais_live_manager.last_error}"
+    vessels: list[dict[str, Any]] = []
+    if AISSTREAM_API_KEY and ais_live_manager is not None:
+        await ais_live_manager.configure(boxes, mmsis=mmsis)
+        await ais_live_manager.wait_for_data(
+            timeout=min(float(req.timeout_sec or 2.0), 3.0)
         )
+        vessels = ais_live_manager.snapshot(
+            south,
+            north,
+            west,
+            east,
+            query or None,
+            mmsis,
+            max(1, min(int(req.max_vessels), 1000)),
+            boxes=boxes,
+        )
+    hormuz_summary: dict[str, Any] | None = None
+    if "hormuz" in selected_regions or _boxes_overlap_hormuz(boxes):
+        if not hormuz_monitor.payload.get("vessels") or not hormuz_monitor._is_fresh():
+            await hormuz_monitor.refresh(force=False)
+        public_payload = hormuz_monitor.response_payload(
+            south=HORMUZ_BBOX["south"] if "hormuz" in selected_regions else min(HORMUZ_BBOX["south"], south),
+            west=HORMUZ_BBOX["west"] if "hormuz" in selected_regions else min(HORMUZ_BBOX["west"], west),
+            north=HORMUZ_BBOX["north"] if "hormuz" in selected_regions else max(HORMUZ_BBOX["north"], north),
+            east=HORMUZ_BBOX["east"] if "hormuz" in selected_regions else max(HORMUZ_BBOX["east"], east),
+        )
+        vessels, hormuz_summary = _merge_hormuz_vessels(
+            vessels,
+            public_payload.get("vessels") or [],
+            query=query,
+            mmsis=mmsis,
+            max_vessels=int(req.max_vessels or 1000),
+        )
+    if AISSTREAM_API_KEY and ais_live_manager is not None and ais_live_manager.last_error and not vessels:
+        raise HTTPException(502, f"AIS live feed error: {ais_live_manager.last_error}")
     return {
         "vessels": vessels,
+        "hormuz_summary": hormuz_summary,
         "sampled_at": datetime.now(timezone.utc).isoformat(),
-        "connected": ais_live_manager.connected,
-        "cached_vessels": len(ais_live_manager.vessels),
+        "connected": bool(ais_live_manager.connected) if ais_live_manager is not None else False,
+        "cached_vessels": len(ais_live_manager.vessels) if ais_live_manager is not None else len(vessels),
     }
 
 
@@ -6125,20 +6690,22 @@ async def ais_trail(
     limit: int = Query(default=1000, ge=2, le=5000),
 ):
     digits = "".join(char for char in str(mmsi) if char.isdigit())
-    if len(digits) != 9:
-        raise HTTPException(400, "A valid 9-digit MMSI is required")
+    if not (4 <= len(digits) <= 12):
+        raise HTTPException(400, "A valid numeric MMSI or vessel ID is required")
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
-    with sqlite3.connect(AIS_TRAIL_DB_PATH) as db:
-        rows = db.execute(
-            """
-            SELECT observed_at, latitude, longitude, sog_kn, cog_deg, heading_deg
-            FROM ais_observations
-            WHERE mmsi = ? AND observed_at >= ?
-            ORDER BY observed_at DESC
-            LIMIT ?
-            """,
-            (digits, cutoff, limit),
-        ).fetchall()
+    rows = []
+    if len(digits) == 9 and AIS_TRAIL_DB_PATH.is_file():
+        with sqlite3.connect(AIS_TRAIL_DB_PATH) as db:
+            rows = db.execute(
+                """
+                SELECT observed_at, latitude, longitude, sog_kn, cog_deg, heading_deg
+                FROM ais_observations
+                WHERE mmsi = ? AND observed_at >= ?
+                ORDER BY observed_at DESC
+                LIMIT ?
+                """,
+                (digits, cutoff, limit),
+            ).fetchall()
     points = [
         {
             "time": row[0],
@@ -6150,7 +6717,13 @@ async def ais_trail(
         }
         for row in reversed(rows)
     ]
-    return {"mmsi": digits, "hours": hours, "points": points}
+    source = "local_ais_stream"
+    if len(points) < 2:
+        hormuz_track = await hormuz_monitor.get_track(digits, hours=min(hours, 360))
+        if hormuz_track.get("points"):
+            points = hormuz_track["points"]
+            source = hormuz_track.get("source") or "hormuz.data-tracking.net (CC BY 4.0)"
+    return {"mmsi": digits, "hours": hours, "points": points, "source": source}
 
 @app.post("/api/vessel/track")
 async def track_vessels(req: VesselTrackRequest):

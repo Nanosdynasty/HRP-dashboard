@@ -130,6 +130,7 @@ const AIS_REGION_BOUNDS = {
   india: [[5, 64], [31, 100]],
   china: [[17, 105], [42, 125]],
   gulf: [[12, 42], [31.5, 62.5]],
+  hormuz: [[25.0, 55.5], [27.5, 57.5]],
   southeast_asia: [[-12, 94], [22, 132]],
   japan_korea: [[30, 124], [47, 147]],
   australia: [[-47, 108], [-8, 158]],
@@ -161,6 +162,10 @@ const state = {
   coalLayer: null,
   aisLayer: null,
   aisTrailLayer: null,
+  hormuzLayer: null,
+  hormuzLanesEnabled: false,
+  hormuzReference: null,
+  hormuzSummary: null,
   aisVessels: [],
   aisEnabled: false,
   aisLoading: false,
@@ -214,6 +219,11 @@ const state = {
   continentLabels: null,
   countryLabels: null,
   renderedPortCount: 0,
+  portRenderer: null,
+  portCategoryFacets: [],
+  portCommodityFacets: [],
+  portCommodityPalette: {},
+  portCommodityLabels: {},
   filters: {
     energy: { country: "", status: "operating" },
     commodities: { country: "", status: "operating" }
@@ -244,6 +254,7 @@ async function init() {
   state.coalLayer = L.layerGroup().addTo(state.map);
   state.aisLayer = L.layerGroup().addTo(state.map);
   state.aisTrailLayer = L.layerGroup().addTo(state.map);
+  state.hormuzLayer = L.layerGroup().addTo(state.map);
   state.routeLayer = L.layerGroup().addTo(state.map);
   state.riskZoneLayer = L.layerGroup().addTo(state.map);
   state.weatherLayer = L.layerGroup();
@@ -264,16 +275,16 @@ async function init() {
     loadWorkspaceFacets(),
     window.hrpCan?.('india_coal') ? loadCoalWorkspace() : Promise.resolve()
   ]);
+  const initialMode = ['ports','voyage-analysis','port-activity','berthing-status','energy','coal','commodities','news','weather','rivers'].find(mode => window.hrpModeAllowed?.(mode));
+  if (initialMode) activateMode(initialMode);
+  else setStatus('Your account has no workspace grants. Contact the owner to request section access.');
+  if (window.hrpCan?.('voyage_distance')) loadRiskZones();
   if (window.hrpCan?.('ports')) await loadPorts();
   else if (['voyage_distance','voyage_analysis','weather','live_ais','port_activity'].some(section=>window.hrpCan?.(section))) {
     const response=await fetch('/api/selectors/ports');
     if(response.ok) state.routePortCatalog=await response.json();
     populateRoutePortSearch();
   }
-  if (window.hrpCan?.('voyage_distance')) await loadRiskZones();
-  const mode=['ports','voyage-analysis','port-activity','berthing-status','energy','coal','commodities','news','weather','rivers'].find(mode=>window.hrpModeAllowed?.(mode));
-  if(mode) activateMode(mode);
-  else setStatus('Your account has no workspace grants. Contact the owner to request section access.');
 }
 
 async function loadRiskZones() {
@@ -332,14 +343,37 @@ function bindControls() {
       });
     });
   };
+  const handleFilterSectionState = section => {
+    syncCollapsedSection(section);
+    if (section.open && section.dataset.mode && state.mode !== section.dataset.mode) {
+      activateMode(section.dataset.mode);
+    }
+  };
+  const sectionOpenObserver = typeof MutationObserver === "function"
+    ? new MutationObserver(mutations => {
+        mutations.forEach(mutation => {
+          if (mutation.attributeName === "open") handleFilterSectionState(mutation.target);
+        });
+      })
+    : null;
   document.querySelectorAll("details.filter-section").forEach(section => {
     syncCollapsedSection(section);
-    section.addEventListener("toggle", () => syncCollapsedSection(section));
-  });
-  document.querySelectorAll(".filter-section[data-mode]").forEach(section => {
-    section.addEventListener("toggle", () => {
-      if (section.open) activateMode(section.dataset.mode);
-    });
+    section.addEventListener("toggle", () => handleFilterSectionState(section));
+    if (sectionOpenObserver) sectionOpenObserver.observe(section, { attributes: true, attributeFilter: ["open"] });
+    if (section.dataset.mode) {
+      const summary = section.querySelector(":scope > summary");
+      if (summary) {
+        summary.addEventListener("click", () => {
+          if (section.open) return;
+          document.querySelectorAll(".filter-section[data-mode]").forEach(other => {
+            if (other !== section && other.open) {
+              other.open = false;
+              syncCollapsedSection(other);
+            }
+          });
+        });
+      }
+    }
   });
   document.querySelector(".voyage-section").addEventListener("toggle", event => {
     const section = event.currentTarget;
@@ -383,6 +417,12 @@ function bindControls() {
   document.getElementById("commodity-show-ports").addEventListener("change", renderPorts);
   document.getElementById("ais-enabled").addEventListener("change", event => {
     setAisEnabled(event.target.checked);
+  });
+  document.getElementById("ais-hormuz-focus")?.addEventListener("click", () => {
+    focusStraitOfHormuz();
+  });
+  document.getElementById("ais-hormuz-lanes")?.addEventListener("change", event => {
+    setHormuzLanesEnabled(event.target.checked);
   });
   document.getElementById("ais-refresh").addEventListener("click", () => refreshAisLayer());
   document.getElementById("ais-clear").addEventListener("click", clearAisVessels);
@@ -600,9 +640,17 @@ function bindControls() {
     runCoalResearch();
   });
   document.getElementById("npp-refresh").addEventListener("click", () => loadNppPower(true));
-  document.getElementById("port-country").addEventListener("change", loadPorts);
-  document.getElementById("port-size").addEventListener("change", loadPorts);
-  document.querySelectorAll("#port-categories input").forEach(input => input.addEventListener("change", loadPorts));
+  document.getElementById("port-country").addEventListener("change", () => onPortFilterChanged());
+  document.getElementById("port-category")?.addEventListener("change", () => onPortFilterChanged());
+  document.getElementById("port-include-secondary")?.addEventListener("change", () => onPortFilterChanged());
+  document.getElementById("clear-port-commodities")?.addEventListener("click", () => {
+    document.querySelectorAll("#port-commodities input[type=\"checkbox\"]:checked").forEach(input => {
+      input.checked = false;
+    });
+    const incSec = document.getElementById("port-include-secondary");
+    if (incSec) incSec.checked = false;
+    onPortFilterChanged();
+  });
   document.getElementById("energy-apply").addEventListener("click", () => applyWorkspaceFilters("energy"));
   document.getElementById("commodity-apply").addEventListener("click", () => applyWorkspaceFilters("commodities"));
   document.getElementById("coal-terminal-role").addEventListener("change", () => applyWorkspaceFilters("commodities"));
@@ -642,7 +690,8 @@ function bindControls() {
 function activateMode(mode) {
   if (window.hrpModeAllowed && !window.hrpModeAllowed(mode)) return;
   state.mode = mode;
-  document.querySelector(".app-shell").classList.toggle("berthing-fullscreen", mode === "berthing-status");
+  const shellEl = document.querySelector(".app-shell");
+  if (mode !== "berthing-status") shellEl.classList.remove("berthing-fullscreen");
   window.clearInterval(state.riverRefreshTimer);
   state.riverRefreshTimer = mode === "rivers" ? window.setInterval(() => {
     if (!document.hidden) loadRiverLevels();
@@ -668,9 +717,13 @@ function activateMode(mode) {
     state.map.removeLayer(state.riverLayer);
   }
   document.querySelector(".river-key-item").hidden = !riverOnly;
-  [state.aisLayer, state.aisTrailLayer, state.routeLayer].forEach(layer => {
+  [state.aisLayer, state.aisTrailLayer, state.hormuzLayer, state.routeLayer].forEach(layer => {
     if (layer && state.map.hasLayer(layer)) state.map.removeLayer(layer);
   });
+  if (!coalOnly && !newsOnly && state.hormuzLanesEnabled && state.hormuzLayer) {
+    state.hormuzLayer.addTo(state.map);
+    renderHormuzOverlay();
+  }
   if (!coalOnly && !newsOnly && state.aisEnabled) {
     state.aisLayer.addTo(state.map);
     state.aisTrailLayer.addTo(state.map);
@@ -731,8 +784,17 @@ function activateMode(mode) {
     document.querySelector(".map-topbar").hidden = true;
     document.querySelector(".map-key").hidden = true;
     const frame = document.getElementById("berthing-app-frame");
-    if (!frame.getAttribute("src")) frame.src = "/static/berthing-app/index.html?v=20261130-meta-berths";
+    if (!frame.getAttribute("src")) frame.src = "/static/berthing-app/index.html?v=20261202-hrp-ui2";
     document.getElementById("berthing-return").onclick = () => activateMode("ports");
+    const expandBtn = document.getElementById("berthing-expand-toggle");
+    if (expandBtn && !expandBtn.dataset.bound) {
+      expandBtn.dataset.bound = "1";
+      expandBtn.onclick = () => {
+        const expanded = document.querySelector(".app-shell").classList.toggle("berthing-fullscreen");
+        expandBtn.setAttribute("aria-pressed", String(expanded));
+        expandBtn.textContent = expanded ? "Show Sidebar" : "Expand Width";
+      };
+    }
   }
 }
 
@@ -2303,6 +2365,10 @@ async function setAisEnabled(enabled) {
   state.aisRefreshTimer = null;
   if (!state.aisEnabled) {
     clearAisVessels(false);
+    if (state.map && typeof state.map.hasLayer === "function") {
+      if (state.map.hasLayer(state.aisLayer)) state.map.removeLayer(state.aisLayer);
+      if (state.map.hasLayer(state.aisTrailLayer)) state.map.removeLayer(state.aisTrailLayer);
+    }
     document.getElementById("ais-layer-count").textContent = "Off";
     setAisStatus("AIS layer is switched off.");
     updateMapStatus();
@@ -2311,20 +2377,35 @@ async function setAisEnabled(enabled) {
   try {
     const response = await fetch("/api/ais/status");
     const status = await response.json();
-    if (!status.configured) {
+    const canPublicHormuz = Boolean(
+      status.hormuz_public_available && (state.aisRegions.has("hormuz") || state.aisRegions.has("gulf"))
+    );
+    if (!status.configured && !canPublicHormuz) {
       document.getElementById("ais-enabled").checked = false;
       state.aisEnabled = false;
       document.getElementById("ais-layer-count").textContent = "Setup";
       setAisStatus(
-        "Add AISSTREAM_API_KEY to the server environment, then restart the app.",
+        "Add AISSTREAM_API_KEY to the server environment, or select Strait of Hormuz.",
         "error"
       );
       return;
     }
-    setAisStatus("Connecting to live AIS observations…", "loading");
+    if (state.map && typeof state.map.hasLayer === "function") {
+      if (!state.map.hasLayer(state.aisLayer)) state.aisLayer.addTo(state.map);
+      if (!state.map.hasLayer(state.aisTrailLayer)) state.aisTrailLayer.addTo(state.map);
+    }
+    setAisStatus(
+      status.configured
+        ? "Connecting to live AIS + Hormuz feed…"
+        : "Loading Strait of Hormuz public AIS (~30m delayed)…",
+      "loading"
+    );
     await refreshAisLayer();
     if (state.aisEnabled) {
-      state.aisRefreshTimer = window.setInterval(() => refreshAisLayer(), 10_000);
+      state.aisRefreshTimer = window.setInterval(
+        () => refreshAisLayer(),
+        status.configured ? 10_000 : 60_000
+      );
     }
   } catch (error) {
     setAisStatus(error.message || "AIS status could not be checked.", "error");
@@ -2337,6 +2418,7 @@ function clearAisVessels(showMessage = true) {
   state.aisVessels = [];
   state.selectedAisMmsi = null;
   if (state.aisEnabled) {
+    if (typeof renderHormuzSummary === "function") renderHormuzSummary(null);
     document.getElementById("ais-layer-count").textContent = "0 retained";
     if (showMessage) {
       setAisStatus("Retained vessels cleared. Press Refresh to receive the current map area.");
@@ -2425,6 +2507,7 @@ async function refreshAisLayer(isSearch = false) {
       else if (locations.length) state.map.fitBounds(L.latLngBounds(locations),{padding:[35,35],maxZoom:9});
     }
     renderAisVessels();
+    if (typeof renderHormuzSummary === "function") renderHormuzSummary(json.hormuz_summary || null);
     const receivedCount = received.length;
     const retainedCount = state.aisVessels.length;
     const sampled = json.sampled_at
@@ -2482,6 +2565,10 @@ function formatAisObservedAt(vessel) {
 
 function renderAisVessels() {
   state.aisLayer.clearLayers();
+  if (state.aisEnabled && state.map && typeof state.map.hasLayer === "function") {
+    if (!state.map.hasLayer(state.aisLayer)) state.aisLayer.addTo(state.map);
+    if (!state.map.hasLayer(state.aisTrailLayer)) state.aisTrailLayer.addTo(state.map);
+  }
   const displayed = displayedAisVessels();
   displayed.forEach(vessel => {
     const lat = Number(vessel.lat);
@@ -2522,20 +2609,164 @@ function formatAisMotion(vessel) {
   return facts.join(" · ") || "Position received";
 }
 
-function aisPopupHtml(vessel, trailCount = null) {
+function renderHormuzSummary(summary) {
+  state.hormuzSummary = summary;
+  const box = document.getElementById("ais-hormuz-summary");
+  if (!box) return;
+  if (!summary || (!summary.vessel_count && !state.aisRegions.has("hormuz") && !state.hormuzLanesEnabled)) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  const cats = summary?.categories || {};
+  const parts = ["Cargo", "Tankers", "LNG/LPG", "Other"]
+    .map(key => `<span class="ais-hormuz-chip">${escapeHtml(key)}: ${Number(cats[key] || 0).toLocaleString()}</span>`)
+    .join("");
+  const mix = summary
+    ? `<span><strong>${Number(summary.vessel_count || 0).toLocaleString()}</strong> vessels in Hormuz bbox (${Number(summary.live_count || 0)} AISStream · ${Number(summary.public_added_count || 0)} CC BY 4.0)</span>`
+    : "<span>Strait of Hormuz lanes active</span>";
+  box.innerHTML = `
+    ${mix}
+    <div class="ais-hormuz-chips">${parts}</div>
+    <div class="ais-hormuz-attrib">Public feed: <a href="https://hormuz.data-tracking.net/" target="_blank" rel="noopener noreferrer">hormuz.data-tracking.net</a> (CC BY 4.0, ~30m delayed)</div>
+  `;
+  box.hidden = false;
+}
+
+async function setHormuzLanesEnabled(enabled) {
+  state.hormuzLanesEnabled = Boolean(enabled);
+  const toggle = document.getElementById("ais-hormuz-lanes");
+  if (toggle) toggle.checked = state.hormuzLanesEnabled;
+  if (!state.hormuzLayer) return;
+  if (!state.hormuzLanesEnabled) {
+    state.hormuzLayer.clearLayers();
+    renderHormuzSummary(state.hormuzSummary);
+    return;
+  }
+  if (!state.map.hasLayer(state.hormuzLayer)) state.hormuzLayer.addTo(state.map);
+  if (!state.hormuzReference) {
+    try {
+      const res = await fetch("/api/ais/hormuz/reference");
+      if (res.ok) state.hormuzReference = await res.json();
+    } catch (_) {
+      state.hormuzReference = null;
+    }
+  }
+  renderHormuzOverlay();
+  renderHormuzSummary(state.hormuzSummary);
+}
+
+function renderHormuzOverlay() {
+  if (!state.hormuzLayer) return;
+  state.hormuzLayer.clearLayers();
+  if (!state.hormuzLanesEnabled || !state.hormuzReference) return;
+  const ref = state.hormuzReference;
+  const bbox = ref.bbox;
+  if (bbox) {
+    L.rectangle([[bbox.south, bbox.west], [bbox.north, bbox.east]], {
+      color: "#008ea8",
+      weight: 1.4,
+      dashArray: "6 5",
+      fill: false,
+      interactive: false
+    }).addTo(state.hormuzLayer);
+  }
+  if (Array.isArray(ref.corridor) && ref.corridor.length >= 3) {
+    L.polygon(ref.corridor, {
+      color: "#008ea8",
+      weight: 1.5,
+      opacity: 0.75,
+      fillColor: "#008ea8",
+      fillOpacity: 0.08
+    }).bindTooltip("Strait of Hormuz Schematic Transit Corridor (~21 nm narrows)").addTo(state.hormuzLayer);
+  }
+  (ref.lanes || []).forEach(lane => {
+    if (!Array.isArray(lane.coords) || lane.coords.length < 2) return;
+    L.polyline(lane.coords, {
+      color: lane.color || "#003671",
+      weight: 2.6,
+      opacity: 0.9,
+      dashArray: "8 6"
+    }).bindTooltip(lane.label || lane.id).addTo(state.hormuzLayer);
+    const mid = lane.coords[Math.floor(lane.coords.length / 2)];
+    if (mid) {
+      L.marker(mid, {
+        interactive: false,
+        icon: L.divIcon({
+          className: `hormuz-lane-badge ${lane.id === "inbound_tss" ? "inbound" : "outbound"}`,
+          html: `<span>${escapeHtml(lane.direction || lane.id)}</span>`,
+          iconSize: [74, 18],
+          iconAnchor: [37, 9]
+        })
+      }).addTo(state.hormuzLayer);
+    }
+  });
+  (ref.landmarks || []).forEach(pt => {
+    L.circleMarker([pt.lat, pt.lon], {
+      radius: 4,
+      color: "#ffffff",
+      weight: 1.5,
+      fillColor: "#db2f34",
+      fillOpacity: 0.95
+    }).bindTooltip(`${pt.name} (${pt.kind})`).addTo(state.hormuzLayer);
+    L.marker([pt.lat, pt.lon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: "hormuz-map-label",
+        html: `<span>${escapeHtml(pt.name)}</span>`,
+        iconSize: [110, 20],
+        iconAnchor: [-6, 10]
+      })
+    }).addTo(state.hormuzLayer);
+  });
+}
+
+async function focusStraitOfHormuz() {
+  if (state.mode !== "ports") activateMode("ports");
+  document.querySelectorAll("#ais-region-options input").forEach(input => {
+    input.checked = input.value === "hormuz";
+  });
+  state.aisRegions = new Set(["hormuz"]);
+  state.aisVessels = [];
+  state.aisLayer?.clearLayers();
+  state.aisTrailLayer?.clearLayers();
+  saveAisPreferences();
+  updateAisRegionSummary();
+  await setHormuzLanesEnabled(true);
+  state.map.flyTo([26.25, 56.45], 8, { duration: 0.8 });
+  if (!state.aisEnabled) {
+    document.getElementById("ais-enabled").checked = true;
+    await setAisEnabled(true);
+  } else {
+    await refreshAisLayer();
+  }
+}
+
+function aisPopupHtml(vessel, trailCount = null, trailSource = null) {
   const name = vessel.name || "Unnamed AIS target";
+  const feedLabel = vessel.source_feed === "aisstream+hormuz_public_ais"
+    ? "AISStream Live + Hormuz CC BY 4.0"
+    : vessel.source_feed === "hormuz_public_ais"
+      ? "Public AIS (~30m delayed)"
+      : "AISStream Live";
   const fields = [
     ["MMSI", vessel.mmsi],
     ["IMO", vessel.imo],
+    ["Flag", vessel.flag],
     ["Vessel type", aisVesselTypeLabel(vessel.ship_type)],
     ["Call sign", vessel.call_sign],
     ["Speed", vessel.sog_kn == null ? null : `${formatNumber(vessel.sog_kn, 1)} kn`],
     ["Course", vessel.cog == null ? null : `${formatNumber(vessel.cog, 0)}°`],
     ["Heading", vessel.heading == null ? null : `${formatNumber(vessel.heading, 0)}°`],
+    ["Draught", vessel.draught == null ? null : `${formatNumber(vessel.draught, 1)} m`],
+    ["DWT", vessel.dwt == null ? null : `${formatNumber(vessel.dwt, 0)} t`],
     ["Destination", vessel.destination],
+    ["Zone", vessel.zone],
     ["ETA", vessel.eta],
     ["Last AIS", vessel.last_update],
-    ["Recorded trail", trailCount == null ? "Loading…" : `${trailCount} positions`]
+    ["Feed", feedLabel],
+    ["Attribution", vessel.attribution],
+    ["Recorded trail", trailCount == null ? "Loading…" : `${trailCount} positions${trailSource ? ` (${trailSource})` : ""}`]
   ].filter(([, value]) => value !== null && value !== undefined && value !== "");
   return `
     <div class="ais-popup">
@@ -2583,9 +2814,9 @@ async function showAisVessel(vessel, marker) {
         fillOpacity: 1
       }).bindTooltip("First recorded AIS position").addTo(state.aisTrailLayer);
     }
-    marker.setPopupContent(aisPopupHtml(vessel, points.length));
+    marker.setPopupContent(aisPopupHtml(vessel, points.length, json.source || null));
   } catch (error) {
-    marker.setPopupContent(aisPopupHtml(vessel, 0));
+    marker.setPopupContent(aisPopupHtml(vessel, 0, null));
   }
 }
 
@@ -2649,6 +2880,9 @@ function portsAllowedForMode() {
   if (state.mode === "ports") return document.getElementById("show-ports").checked;
   if (state.mode === "energy") return document.getElementById("energy-show-ports").checked;
   if (state.mode === "commodities") return document.getElementById("commodity-show-ports").checked;
+  if (state.mode === "weather") {
+    return document.getElementById("show-ports").checked && (state.coastalWeatherEnabled || hasActivePortFilter());
+  }
   return false;
 }
 
@@ -2657,15 +2891,26 @@ async function loadPortFacets() {
   const json = await response.json();
   const facets = json.facets || {};
   populateSelect("port-country", "All countries", facets.countries || []);
-  populateSelect("port-size", "All sizes", facets.harbor_sizes || []);
-  const counts = Object.fromEntries((facets.categories || []).map(item => [item.id, item.count]));
-  ["dry_bulk", "coal"].forEach(key => {
-    const el = document.getElementById("count-" + key.replaceAll("_", "-"));
-    const label = document.querySelector(`[data-category="${key}"]`);
-    const count = Number(counts[key] || 0);
-    if (el) el.textContent = count.toLocaleString();
-    if (label) label.hidden = count <= 0;
+  state.portCategoryFacets = facets.port_categories || [];
+  populateSelect("port-category", "All categories", state.portCategoryFacets);
+  state.portCommodityFacets = facets.primary_commodities || [];
+  state.portCommodityPalette = {};
+  state.portCommodityLabels = {};
+  state.portCommodityFacets.forEach(item => {
+    state.portCommodityPalette[item.id] = item.color;
+    state.portCommodityLabels[item.id] = item.label;
   });
+  const container = document.getElementById("port-commodities");
+  if (container) {
+    container.innerHTML = state.portCommodityFacets.map(item => {
+      const color = /^#[0-9a-fA-F]{6}$/.test(String(item.color || "")) ? item.color : "#8c7a6b";
+      return `<label><input type="checkbox" value="${escapeAttr(item.id)}" /><i style="--dot:${escapeAttr(color)}"></i><span>${escapeHtml(item.label)}</span><small>${Number(item.count || 0).toLocaleString()}</small></label>`;
+    }).join("");
+    container.querySelectorAll('input[type="checkbox"]').forEach(input => {
+      input.addEventListener("change", () => onPortFilterChanged());
+    });
+  }
+  renderPortMapLegend();
 }
 
 async function loadWorkspaceFacets() {
@@ -3816,24 +4061,90 @@ function populateSelect(id, defaultLabel, items) {
   select.value = current;
 }
 
+const PORT_SECTOR_COLORS = {
+  container: "#1d70b8",
+  tanker: "#0f766e",
+  lng: "#6b21a8",
+  breakbulk: "#334155",
+  roro: "#4338ca"
+};
+
+function selectedPortCommodities() {
+  return Array.from(
+    document.querySelectorAll('#port-commodities input[type="checkbox"]:checked')
+  ).map(el => el.value).filter(Boolean);
+}
+
+function portIncludeSecondary() {
+  return Boolean(document.getElementById("port-include-secondary")?.checked);
+}
+
+function hasActivePortFilter() {
+  const country = document.getElementById("port-country")?.value || "";
+  const category = document.getElementById("port-category")?.value || "";
+  return Boolean(country || category || selectedPortCommodities().length);
+}
+
 function portParams() {
   const params = new URLSearchParams({ limit: "10000" });
-  const categories = Array.from(document.querySelectorAll("#port-categories input:checked")).map(x => x.value);
-  const country = document.getElementById("port-country").value;
-  const size = document.getElementById("port-size").value;
-  if (categories.length) params.set("categories", categories.join(","));
+  const country = document.getElementById("port-country")?.value || "";
+  const portCategory = document.getElementById("port-category")?.value || "";
+  const commodities = selectedPortCommodities();
   if (country) params.set("countries", country);
-  if (size) params.set("harbor_sizes", size);
+  if (portCategory) params.set("port_category", portCategory);
+  if (commodities.length) params.set("commodities", commodities.join(","));
+  if (commodities.length && portIncludeSecondary()) params.set("include_secondary", "true");
   return params;
 }
 
-async function loadPorts() {
+function onPortFilterChanged() {
+  const showPorts = document.getElementById("show-ports");
+  if (showPorts && !showPorts.checked) showPorts.checked = true;
+  if (state.mode === "ports") {
+    const voyageSection = document.querySelector(".voyage-section");
+    if (voyageSection?.open) voyageSection.open = false;
+    state.routeMode = false;
+    state.routePickIndex = 0;
+  }
+  loadPorts({ fitResults: true });
+}
+
+function matchingSecondaryCommodityPorts() {
+  const commodities = selectedPortCommodities().map(c => c.toLowerCase());
+  if (!commodities.length) return [];
+  const commoditySet = new Set(commodities);
+  const country = (document.getElementById("port-country")?.value || "").trim().toLowerCase();
+  const portCategory = (document.getElementById("port-category")?.value || "").trim().toLowerCase();
+  return (state.ports || []).filter(port => {
+    if (portCategory && portCategory !== "all" && String(port.port_category || "").toLowerCase() !== portCategory) {
+      return false;
+    }
+    if (country) {
+      const c = String(port.country || "").toLowerCase();
+      const cn = String(port.country_name || "").toLowerCase();
+      if (c !== country && cn !== country) return false;
+    }
+    const primary = String(port.primary_commodity || "").toLowerCase();
+    if (commoditySet.has(primary)) return false;
+    return (port.secondary_commodities || []).some(item => {
+      const slug = typeof item === "string" ? item : item?.id || "";
+      return commoditySet.has(String(slug || "").trim().toLowerCase());
+    });
+  });
+}
+
+async function loadPorts(options = {}) {
+  const requestSeq = (state.portLoadSeq = (state.portLoadSeq || 0) + 1);
   setLoading(true, "Loading ports…");
   try {
     const response = await fetch("/api/map/world_ports?" + portParams());
     if (!response.ok) throw new Error("Could not load ports");
-    state.ports = await response.json();
-    state.filteredPorts = state.ports;
+    const loadedPorts = await response.json();
+    if (requestSeq !== state.portLoadSeq) return;
+    state.filteredPorts = loadedPorts;
+    if (!hasActivePortFilter() || !state.ports.length) {
+      state.ports = loadedPorts;
+    }
     state.weatherPortTierCache.clear();
     if (!state.routePortCatalog.length) {
       state.routePortCatalog = [...state.ports].sort((left, right) =>
@@ -3843,6 +4154,19 @@ async function loadPorts() {
       populateRoutePortSearch();
     }
     renderPorts();
+    if (options.fitResults && hasActivePortFilter() && loadedPorts.length > 0 && state.map) {
+      const country = document.getElementById("port-country")?.value || "";
+      const coords = loadedPorts
+        .map(p => [Number(p.lat), Number(p.lon)])
+        .filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
+      if (coords.length > 0) {
+        const lons = coords.map(c => c[1]);
+        const lonSpan = Math.max(...lons) - Math.min(...lons);
+        if (Boolean(country) || (coords.length <= 12 && lonSpan < 120)) {
+          state.map.fitBounds(coords, { padding: [48, 48], maxZoom: 6, animate: false });
+        }
+      }
+    }
   } catch (error) {
     setStatus(error.message);
   } finally {
@@ -3861,6 +4185,7 @@ function portDisplayTier(port) {
 }
 
 function portVisibleAtZoom(port, zoom) {
+  if (hasActivePortFilter()) return true;
   const tier = portDisplayTier(port);
   if (zoom <= 3) return tier === 1;
   if (zoom === 4) return tier <= 2;
@@ -3934,8 +4259,9 @@ function renderPorts() {
     updateMapStatus();
     return;
   }
-  const renderer = L.canvas({ padding: 0.5 });
+  const renderer = state.portRenderer || (state.portRenderer = L.canvas({ padding: 0.5, tolerance: 14 }));
   const zoom = state.map.getZoom();
+  const isFiltered = hasActivePortFilter();
   const visiblePorts = state.filteredPorts.filter(port =>
     portVisibleAtZoom(port, zoom)
   );
@@ -3944,43 +4270,227 @@ function renderPorts() {
     const lon = Number(port.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
     const tier = portDisplayTier(port);
+    const radius = isFiltered
+      ? (tier === 1 ? 6 : tier === 2 ? 5.2 : 4.6)
+      : (tier === 1 ? 3.2 : tier === 2 ? 2.7 : 2.25);
     const marker = L.circleMarker([lat, lon], {
       renderer,
-      radius: tier === 1 ? 3.2 : tier === 2 ? 2.7 : 2.25,
+      radius,
       color: "#ffffff",
-      weight: tier === 1 ? 0.9 : 0.5,
-      fillColor: state.coastalWeatherEnabled ? "#2c91b4" : portColor(port.categories),
-      fillOpacity: tier === 1 ? 0.94 : 0.82
+      weight: isFiltered ? 1.4 : (tier === 1 ? 0.9 : 0.5),
+      fillColor: state.coastalWeatherEnabled ? "#2c91b4" : portColor(port),
+      fillOpacity: tier === 1 || isFiltered ? 0.94 : 0.82
     });
     marker.bindTooltip(portTooltip(port), { className: "port-tooltip", direction: "top", opacity: 1 });
     marker.on("click", () => handlePortClick(port));
     marker.addTo(state.portLayer);
   });
   state.renderedPortCount = visiblePorts.length;
-  const visibilityLabel = zoom <= 3
-    ? "major"
-    : zoom === 4
-      ? "major + regional"
-      : zoom === 5
-        ? "expanded"
-        : "all";
+  const visibilityLabel = isFiltered
+    ? "filtered"
+    : zoom <= 3
+      ? "major"
+      : zoom === 4
+        ? "major + regional"
+        : zoom === 5
+          ? "expanded"
+          : "all";
   document.getElementById("port-visible-count").textContent =
     `${visiblePorts.length.toLocaleString()} ${visibilityLabel}`;
+  renderPortResults();
+  renderPortMapLegend();
   updateMapStatus();
 }
 
-function portColor(categories = []) {
-  if (categories.includes("coal")) return "#db2f34";
-  if (categories.includes("dry_bulk")) return "#b52a2a";
-  if (categories.includes("oil")) return "#b36b3f";
-  if (categories.includes("container")) return "#258aa5";
-  if (categories.includes("lng")) return "#6855a4";
+function renderPortResults() {
+  const container = document.getElementById("port-results");
+  if (!container) return;
+  if (!hasActivePortFilter()) {
+    container.hidden = true;
+    container.innerHTML = "";
+    return;
+  }
+  const primaryMatches = state.filteredPorts || [];
+  const includeSecondary = portIncludeSecondary();
+  const secondaryOnly = includeSecondary ? [] : matchingSecondaryCommodityPorts();
+  const displayPorts = (primaryMatches.length ? primaryMatches : secondaryOnly).slice(0, 40);
+  container.hidden = false;
+  container.innerHTML = "";
+
+  const head = document.createElement("div");
+  head.className = "port-results-head";
+  const summary = document.createElement("span");
+  summary.textContent = primaryMatches.length
+    ? `${primaryMatches.length.toLocaleString()} matching port${primaryMatches.length === 1 ? "" : "s"}`
+    : (secondaryOnly.length
+      ? `0 primary-cargo matches (${secondaryOnly.length.toLocaleString()} handle as secondary)`
+      : "0 matching ports");
+  head.appendChild(summary);
+  if (primaryMatches.length > 40) {
+    const cap = document.createElement("span");
+    cap.textContent = "Top 40";
+    head.appendChild(cap);
+  }
+  container.appendChild(head);
+
+  if (secondaryOnly.length > 0) {
+    const cta = document.createElement("button");
+    cta.type = "button";
+    cta.className = "port-secondary-cta";
+    cta.textContent = primaryMatches.length
+      ? `+ ${secondaryOnly.length.toLocaleString()} also handle selected cargo — Show on map`
+      : `Show ${secondaryOnly.length.toLocaleString()} secondary-cargo port${secondaryOnly.length === 1 ? "" : "s"} on map`;
+    cta.addEventListener("click", () => {
+      const toggle = document.getElementById("port-include-secondary");
+      if (toggle) toggle.checked = true;
+      onPortFilterChanged();
+    });
+    container.appendChild(cta);
+  }
+
+  if (!displayPorts.length) return;
+  const list = document.createElement("div");
+  list.className = "port-results-list";
+  displayPorts.forEach(port => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "port-result-item";
+    const main = document.createElement("span");
+    main.className = "port-result-main";
+    const dot = document.createElement("i");
+    dot.className = "commodity-dot";
+    dot.style.background = portColor(port);
+    const name = document.createElement("span");
+    name.className = "port-result-name";
+    name.textContent = port.name || "Port";
+    main.appendChild(dot);
+    main.appendChild(name);
+    const meta = document.createElement("span");
+    meta.className = "port-result-meta";
+    const cargoLabel = port.primary_commodity_label || port.port_category_label || "Port";
+    meta.textContent = `${port.country || ""} · ${cargoLabel}`.replace(/^ · /, "");
+    btn.appendChild(main);
+    btn.appendChild(meta);
+    btn.addEventListener("click", () => {
+      const voyageSection = document.querySelector(".voyage-section");
+      if (voyageSection?.open) voyageSection.open = false;
+      state.routeMode = false;
+      const lat = Number(port.lat);
+      const lon = Number(port.lon);
+      if (state.map && Number.isFinite(lat) && Number.isFinite(lon)) {
+        state.map.setView([lat, lon], Math.max(state.map.getZoom(), 7), { animate: false });
+      }
+      showPortCard(port);
+    });
+    list.appendChild(btn);
+  });
+  container.appendChild(list);
+}
+
+function portColor(port) {
+  if (!port || typeof port !== "object" || Array.isArray(port)) return "#003671";
+  const commodityId = port.primary_commodity;
+  if (commodityId) {
+    return (
+      port.primary_commodity_color
+      || state.portCommodityPalette?.[commodityId]
+      || "#8c7a6b"
+    );
+  }
+  const sector = String(port.port_category || "").toLowerCase();
+  if (PORT_SECTOR_COLORS[sector]) return PORT_SECTOR_COLORS[sector];
   return "#003671";
 }
 
+function renderPortMapLegend() {
+  const mapKey = document.querySelector(".map-key");
+  if (!mapKey) return;
+  const selectedIds = selectedPortCommodities();
+  const facetMap = new Map(
+    (state.portCommodityFacets || []).map(item => [item.id, item])
+  );
+  const coreOrder = [
+    "thermal_coal",
+    "coking_coal",
+    "coal_unsplit",
+    "iron_ore",
+    "logs_timber",
+    "salt",
+    "slag",
+    "grain",
+    "bauxite_alumina",
+    "fertiliser"
+  ];
+  let legendCommodities = [];
+  if (selectedIds.length) {
+    legendCommodities = selectedIds.map(id => facetMap.get(id) || {
+      id,
+      label: state.portCommodityLabels?.[id] || labelize(id),
+      color: state.portCommodityPalette?.[id] || "#8c7a6b"
+    });
+  } else {
+    const seen = new Set();
+    coreOrder.forEach(id => {
+      const item = facetMap.get(id);
+      if (item && !seen.has(item.id)) {
+        seen.add(item.id);
+        legendCommodities.push(item);
+      }
+    });
+    (state.portCommodityFacets || []).forEach(item => {
+      if (!seen.has(item.id) && legendCommodities.length < 10) {
+        seen.add(item.id);
+        legendCommodities.push(item);
+      }
+    });
+  }
+  if (!legendCommodities.length) return;
+  mapKey.querySelectorAll(".commodity-key-item").forEach(node => node.remove());
+  const anchor = mapKey.querySelector("span:has(.asset-key)") || mapKey.children[1] || null;
+  const seenLabels = new Set();
+  Array.from(mapKey.children).forEach(el => {
+    const txt = (el.textContent || "").trim();
+    if (txt) seenLabels.add(txt.toLowerCase());
+  });
+  legendCommodities.forEach(item => {
+    const label = String(item.label || item.id || "").trim();
+    if (!label || seenLabels.has(label.toLowerCase())) return;
+    seenLabels.add(label.toLowerCase());
+    const span = document.createElement("span");
+    span.className = "commodity-key-item";
+    const dot = document.createElement("i");
+    dot.style.background = /^#[0-9a-fA-F]{6}$/.test(String(item.color || ""))
+      ? item.color
+      : "#8c7a6b";
+    span.appendChild(dot);
+    span.appendChild(document.createTextNode(label));
+    if (anchor && anchor.parentNode === mapKey) {
+      mapKey.insertBefore(span, anchor);
+    } else {
+      mapKey.appendChild(span);
+    }
+  });
+}
+
 function portTooltip(port) {
-  const cats = (port.categories || []).map(labelize).join(" · ") || "World port";
-  return `<strong>${escapeHtml(port.name)}</strong>${escapeHtml(port.country || "")}<br>${escapeHtml(cats)}`;
+  if (!port || typeof port !== "object") return "World port";
+  const sectorLabel = port.port_category_label
+    || (port.port_category && port.port_category !== "unclassified" ? labelize(port.port_category) : "World port");
+  const lines = [`<strong>${escapeHtml(port.name || "Port")}</strong>${port.country ? " · " + escapeHtml(port.country) : ""}`];
+  const primary = port.primary_commodity_label;
+  if (primary) {
+    const dotColor = /^#[0-9a-fA-F]{6}$/.test(String(port.primary_commodity_color || ""))
+      ? port.primary_commodity_color
+      : portColor(port);
+    lines.push(`<i class="commodity-dot" style="background:${escapeAttr(dotColor)}"></i> ${escapeHtml(sectorLabel)} · <b>${escapeHtml(primary)}</b>`);
+  } else {
+    lines.push(escapeHtml(sectorLabel));
+  }
+  if (port.commodity_basis) {
+    const basisText = String(port.commodity_basis).slice(0, 110);
+    lines.push(`<small>${escapeHtml(basisText)}</small>`);
+  }
+  return lines.join("<br>");
 }
 
 function layerUrl(id) {
@@ -4507,24 +5017,60 @@ async function calculateRoute() {
   }
 }
 
-async function showPortCard(port) {
-  if (window.hrpCan && !window.hrpCan('ports')) return;
-  const response = await fetch("/api/ports/" + encodeURIComponent(port.id));
-  const detail = response.ok ? await response.json() : port;
+function safeExternalHttpUrl(rawUrl) {
+  const text = String(rawUrl || "").trim();
+  if (!text) return null;
+  try {
+    const parsed = new URL(text, window.location.origin);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function renderPortCardContent(port, detail) {
   const card = document.getElementById("port-card");
   card.classList.toggle("port-spec-card", Boolean(detail.berth_detail));
+  const sectorLabel = detail.port_category_label
+    || (detail.port_category && detail.port_category !== "unclassified" ? labelize(detail.port_category) : "Unclassified");
+  const primaryLabel = detail.primary_commodity_label || "";
+  const primaryColor = /^#[0-9a-fA-F]{6}$/.test(String(detail.primary_commodity_color || ""))
+    ? detail.primary_commodity_color
+    : portColor(detail);
+  const secondaryList = Array.isArray(detail.secondary_commodities)
+    ? detail.secondary_commodities
+        .map(item => (typeof item === "string" ? item : item?.label || item?.id || ""))
+        .map(s => String(s || "").trim())
+        .filter(Boolean)
+    : [];
+  const safeSourceHref = safeExternalHttpUrl(detail.commodity_source_url);
+  const commoditySourceText = detail.commodity_source ? escapeHtml(detail.commodity_source) : "";
+  const sourceLinkHtml = safeSourceHref
+    ? ` · <a href="${escapeAttr(safeSourceHref)}" target="_blank" rel="noopener noreferrer">${commoditySourceText || "Source"} ↗</a>`
+    : (commoditySourceText ? ` · ${commoditySourceText}` : "");
+  const commodityBadgeHtml = primaryLabel
+    ? `<span class="port-card-commodity-pill"><i class="commodity-dot" style="background:${escapeAttr(primaryColor)}"></i>${escapeHtml(primaryLabel)}</span>`
+    : "";
+  const secondaryHtml = secondaryList.length
+    ? `<p class="port-commodity-secondary"><strong>Also handles:</strong> ${secondaryList.map(escapeHtml).join(" · ")}</p>`
+    : "";
+  const basisHtml = detail.commodity_basis || sourceLinkHtml
+    ? `<div class="port-commodity-basis"><strong>Commodity basis:</strong> ${escapeHtml(detail.commodity_basis || "Port classification")}${sourceLinkHtml}</div>`
+    : "";
   document.getElementById("port-card-content").innerHTML =
-    `<span class="detail-eyebrow">Port</span><h2>${escapeHtml(detail.name)}</h2>` +
+    `<span class="detail-eyebrow">Port</span><h2>${escapeHtml(detail.name || "Port")}</h2>` +
     `<p class="detail-meta">${escapeHtml(detail.country || "Country unknown")}${detail.unlocode ? " · " + escapeHtml(detail.unlocode) : ""}</p>` +
+    `<div class="port-card-sector-row"><span class="port-sector-badge">${escapeHtml(sectorLabel)}</span>${commodityBadgeHtml}</div>` +
+    secondaryHtml +
+    basisHtml +
     `<div class="detail-grid">` +
+    detailCell("Port category", sectorLabel) + detailCell("Most traded", primaryLabel || "—") +
     detailCell("Harbor size", detail.harbor_size) + detailCell("Harbor type", detail.harbor_type) +
     detailCell("Channel depth", detail.channel_depth) + detailCell("Cargo pier", detail.cargo_depth) +
     detailCell("Anchorage", detail.anchorage_depth) + detailCell("Max vessel", detail.max_vessel) +
     `</div>${renderPortBerthDetails(detail.berth_detail)}<section id="port-outlook-card" data-port-id="${escapeAttr(String(port.id))}"><p>Loading disruption outlook…</p></section>`;
   card.classList.add("open");
   card.setAttribute("aria-hidden", "false");
-  if (window.hrpCan?.('weather')) loadPortCardOutlook(port.id);
-  else document.getElementById('port-outlook-card').hidden=true;
   const newsButton = document.createElement("button");
   newsButton.textContent = "Related news and reports";
   newsButton.className = "secondary-button";
@@ -4544,6 +5090,19 @@ async function showPortCard(port) {
     });
     document.getElementById("port-card-content").appendChild(berthButton);
   }
+}
+
+async function showPortCard(port) {
+  if (window.hrpCan && !window.hrpCan('ports')) return;
+  const card = document.getElementById("port-card");
+  card.dataset.activePortId = String(port.id);
+  renderPortCardContent(port, port);
+  const response = await fetch("/api/ports/" + encodeURIComponent(port.id));
+  const detail = response.ok ? await response.json() : port;
+  if (card.dataset.activePortId !== String(port.id)) return;
+  renderPortCardContent(port, detail);
+  if (window.hrpCan?.('weather')) loadPortCardOutlook(port.id);
+  else document.getElementById('port-outlook-card').hidden=true;
 }
 
 function renderPortBerthDetails(info) {

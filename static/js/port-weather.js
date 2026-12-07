@@ -4,7 +4,10 @@
 const PW_ARCGIS_CYCLONE_BASE =
   "https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer";
 const PW_CACHE_KEY = "hrp_port_weather_cache_v1";
-const PW_CACHE_TTL_MS = 15 * 60 * 1000;
+const PW_COOLDOWN_KEY = "hrp_port_weather_cooldown_v1";
+const PW_CACHE_TTL_MS = 90 * 60 * 1000;
+const PW_AUTO_POLL_MS = 60 * 60 * 1000;
+const PW_COOLDOWN_MS = 10 * 60 * 1000;
 const PW_RISK_PRIORITY = { clear: 1, caution: 2, delay: 3 };
 const PW_STATUS_LABEL = {
   clear: "Clear",
@@ -153,29 +156,57 @@ function pwMatchesAllFilters(port) {
   return true;
 }
 
-function pwWeatherUrl(ports) {
+function pwWeatherUrl(ports, days = 7) {
   const lats = ports.map(p => p.lat).join(",");
   const lons = ports.map(p => p.lon).join(",");
   return (
     `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}` +
     `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m` +
     `&hourly=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,visibility` +
-    `&wind_speed_unit=kn&forecast_days=7&timezone=auto`
+    `&wind_speed_unit=kn&forecast_days=${days}&timezone=auto`
   );
 }
 
-function pwMarineUrl(ports) {
+function pwMarineUrl(ports, days = 7) {
   const lats = ports.map(p => p.lat).join(",");
   const lons = ports.map(p => p.lon).join(",");
   return (
     `https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}` +
     `&current=wave_height,swell_wave_height` +
     `&hourly=wave_height,swell_wave_height` +
-    `&forecast_days=7&timezone=auto`
+    `&forecast_days=${days}&timezone=auto`
   );
 }
 
-async function pwFetchJsonWithRetry(url, timeoutMs = 9000) {
+function pwGetCooldownUntil() {
+  try {
+    const raw = window.localStorage.getItem(PW_COOLDOWN_KEY);
+    const ts = raw ? Number(raw) : 0;
+    return Number.isFinite(ts) && ts > Date.now() ? ts : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function pwSetCooldown(ms = PW_COOLDOWN_MS) {
+  const until = Date.now() + Math.max(60 * 1000, Math.min(ms, 60 * 60 * 1000));
+  try {
+    window.localStorage.setItem(PW_COOLDOWN_KEY, String(until));
+  } catch {
+    // Ignore storage quota issues
+  }
+  return until;
+}
+
+function pwClearCooldown() {
+  try {
+    window.localStorage.removeItem(PW_COOLDOWN_KEY);
+  } catch {
+    // Ignore storage issues
+  }
+}
+
+async function pwFetchJsonWithRetry(url, timeoutMs = 10000) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -183,12 +214,16 @@ async function pwFetchJsonWithRetry(url, timeoutMs = 9000) {
       const res = await fetch(url, { signal: ctrl.signal });
       if (res.ok) return await res.json();
       if (res.status === 429) {
-        if (attempt === 0) {
-          await new Promise(r => setTimeout(r, 2000));
+        const retryHeader = res.headers?.get?.("Retry-After");
+        const retryAfterSec = retryHeader && /^\d+$/.test(retryHeader.trim()) ? Number(retryHeader.trim()) : 0;
+        const retryAfterMs = retryAfterSec > 0 ? retryAfterSec * 1000 : PW_COOLDOWN_MS;
+        if (attempt === 0 && retryAfterSec > 0 && retryAfterSec <= 3) {
+          await new Promise(r => setTimeout(r, retryAfterSec * 1000));
           continue;
         }
         const err = new Error("HTTP 429");
         err.status = 429;
+        err.retryAfterMs = retryAfterMs;
         throw err;
       }
       if (res.status >= 500 && attempt === 0) {
@@ -205,33 +240,40 @@ async function pwFetchJsonWithRetry(url, timeoutMs = 9000) {
   return null;
 }
 
-async function pwFetchBatchWithFallback(batch, buildUrl) {
+async function pwFetchBatchWithFallback(batch, buildUrl, days = 3) {
   try {
-    const json = await pwFetchJsonWithRetry(buildUrl(batch));
+    const json = await pwFetchJsonWithRetry(buildUrl(batch, days));
     const arr = Array.isArray(json) ? json : [json];
-    if (arr.length === batch.length) return { data: arr, rateLimited: false };
+    if (arr.length === batch.length) return { data: arr, rateLimited: false, retryAfterMs: 0 };
   } catch (err) {
-    if (err?.status === 429 || err?.name === "AbortError") {
-      return { data: batch.map(() => null), rateLimited: err?.status === 429 };
+    if (err?.status === 429) {
+      return { data: batch.map(() => null), rateLimited: true, retryAfterMs: err.retryAfterMs || PW_COOLDOWN_MS };
+    }
+    if (err?.name === "AbortError") {
+      return { data: batch.map(() => null), rateLimited: false, retryAfterMs: 0 };
     }
   }
   const results = [];
-  const subSize = 20;
+  const subSize = 10;
   for (let j = 0; j < batch.length; j += subSize) {
     const sub = batch.slice(j, j + subSize);
     try {
-      const json = await pwFetchJsonWithRetry(buildUrl(sub));
+      const json = await pwFetchJsonWithRetry(buildUrl(sub, days));
       const arr = Array.isArray(json) ? json : [json];
       if (arr.length === sub.length) {
         results.push(...arr);
+        await new Promise(r => setTimeout(r, 350));
         continue;
       }
-    } catch (_) {
-      // Leave null entries for failed sub-batch
+    } catch (err) {
+      if (err?.status === 429) {
+        while (results.length < batch.length) results.push(null);
+        return { data: results.slice(0, batch.length), rateLimited: true, retryAfterMs: err.retryAfterMs || PW_COOLDOWN_MS };
+      }
     }
     results.push(...sub.map(() => null));
   }
-  return { data: results, rateLimited: false };
+  return { data: results, rateLimited: false, retryAfterMs: 0 };
 }
 
 function pwLoadCache() {
@@ -1294,13 +1336,20 @@ function pwBuild48hSvgChart(port, startIdx) {
 }
 
 async function pwFetchSinglePort(port) {
+  if (pwGetCooldownUntil() > Date.now() && port.weather?.current) return;
   try {
-    const [wRes, mRes] = await Promise.all([
-      pwFetchJsonWithRetry(pwWeatherUrl([port])).catch(() => null),
-      pwFetchJsonWithRetry(pwMarineUrl([port])).catch(() => null)
-    ]);
-    if (wRes) port.weather = Array.isArray(wRes) ? wRes[0] : wRes;
-    if (mRes) port.marine = Array.isArray(mRes) ? mRes[0] : mRes;
+    const weatherJson = await pwFetchJsonWithRetry(pwWeatherUrl([port], 7)).catch(err => {
+      if (err?.status === 429) pwSetCooldown(err.retryAfterMs || PW_COOLDOWN_MS);
+      return null;
+    });
+    const marineJson = pwGetCooldownUntil() > Date.now()
+      ? null
+      : await pwFetchJsonWithRetry(pwMarineUrl([port], 7)).catch(err => {
+          if (err?.status === 429) pwSetCooldown(err.retryAfterMs || PW_COOLDOWN_MS);
+          return null;
+        });
+    if (weatherJson) port.weather = Array.isArray(weatherJson) ? weatherJson[0] : weatherJson;
+    if (marineJson) port.marine = Array.isArray(marineJson) ? marineJson[0] : marineJson;
     if (port.weather?.current || port.marine?.current) {
       port.risk = pwCalculateRisk(port);
       const cache = pwLoadCache();
@@ -1324,7 +1373,8 @@ function openPortWeatherModal(portId) {
   if (!port || !overlay || !body) return;
 
   portWeatherState.selectedPortId = portId;
-  if (!port.weather?.current && !port._singleFetchPending) {
+  const hourlyCount = port.weather?.hourly?.time?.length || 0;
+  if ((!port.weather?.current || hourlyCount < 120) && !port._singleFetchPending && pwGetCooldownUntil() <= Date.now()) {
     port._singleFetchPending = true;
     pwFetchSinglePort(port).finally(() => {
       port._singleFetchPending = false;
@@ -1568,6 +1618,21 @@ function pwExportFilteredCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function pwHydrateFromServerCache(forceRefresh = false) {
+  try {
+    const url = forceRefresh ? "/api/port-weather/refresh?force=false" : "/api/port-weather";
+    const opts = forceRefresh
+      ? { method: "POST", cache: "no-store", credentials: "same-origin" }
+      : { cache: "no-store", credentials: "same-origin" };
+    const res = await fetch(url, opts);
+    if (!res.ok) return null;
+    const payload = await res.json().catch(() => null);
+    return payload && typeof payload === "object" ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
 async function pwFetchAllData(forceRefresh = false) {
   if (portWeatherState.loading) return;
   portWeatherState.loading = true;
@@ -1594,37 +1659,78 @@ async function pwFetchAllData(forceRefresh = false) {
     });
   }
 
-  const targets = forceRefresh
-    ? portWeatherState.ports
-    : portWeatherState.ports.filter(p => !p.weather?.current);
+  // Hydrate missing (or server-fresh) ports from shared backend cache before touching Open-Meteo directly.
+  const needServer = forceRefresh || cachedCount < portWeatherState.ports.length;
+  let serverPayload = null;
+  if (needServer) {
+    serverPayload = await pwHydrateFromServerCache(forceRefresh);
+    const serverPorts = serverPayload?.ports || {};
+    let hydratedFromServer = 0;
+    portWeatherState.ports.forEach(port => {
+      const entry = serverPorts[port.id];
+      if (!entry?.weather?.current) return;
+      if (forceRefresh || !port.weather?.current) {
+        port.weather = entry.weather;
+        if (entry.marine) port.marine = entry.marine;
+        port.risk = pwCalculateRisk(port);
+        cache[port.id] = { ts: entry.ts || Date.now(), weather: port.weather, marine: port.marine };
+        hydratedFromServer++;
+      }
+    });
+    if (hydratedFromServer > 0) pwSaveCache(cache);
+  }
 
   const cyclonePromise = pwFetchCyclones().then(() => {
     pwRenderCyclones();
     pwRenderCards();
   });
 
-  let hitRateLimit = false;
-  if (targets.length === 0) {
+  // Prioritize currently visible/filtered ports first so active regions hydrate immediately.
+  const rawTargets = portWeatherState.ports.filter(p => !p.weather?.current);
+  const targets = [
+    ...rawTargets.filter(p => pwMatchesPortFilter(p, portWeatherState.activeFilter, portWeatherState.searchQuery)),
+    ...rawTargets.filter(p => !pwMatchesPortFilter(p, portWeatherState.activeFilter, portWeatherState.searchQuery))
+  ];
+
+  let cooldownUntil = pwGetCooldownUntil();
+  if (serverPayload?.rate_limited && serverPayload?.cooldown_until) {
+    const serverCd = Date.parse(serverPayload.cooldown_until);
+    if (Number.isFinite(serverCd) && serverCd > cooldownUntil) {
+      cooldownUntil = pwSetCooldown(serverCd - Date.now());
+    }
+  }
+
+  let hitRateLimit = cooldownUntil > Date.now();
+  if (targets.length === 0 || hitRateLimit) {
     pwUpdateMarkers();
     pwRenderCards();
     pwUpdateStats();
   } else {
-    if (cachedCount > 0) {
+    if (portWeatherState.ports.some(p => p.weather?.current)) {
       pwUpdateMarkers();
       pwRenderCards();
       pwUpdateStats();
     }
-    const batchSize = 100;
+    const batchSize = 25;
     for (let i = 0; i < targets.length; i += batchSize) {
       const batch = targets.slice(i, i + batchSize);
       if (statusLine) {
-        statusLine.textContent = `Loading Open-Meteo weather & marine data (${Math.min(i + batchSize, targets.length)}/${targets.length} ports)…`;
+        statusLine.textContent = `Loading Open-Meteo weather & marine data (${Math.min(i + batchSize, targets.length)}/${targets.length} remaining ports)…`;
       }
-      const [wRes, mRes] = await Promise.all([
-        pwFetchBatchWithFallback(batch, pwWeatherUrl),
-        pwFetchBatchWithFallback(batch, pwMarineUrl)
-      ]);
-      if (wRes.rateLimited || mRes.rateLimited) hitRateLimit = true;
+      const wRes = await pwFetchBatchWithFallback(batch, pwWeatherUrl, 3);
+      if (wRes.rateLimited) {
+        hitRateLimit = true;
+        cooldownUntil = pwSetCooldown(wRes.retryAfterMs || PW_COOLDOWN_MS);
+        break;
+      }
+      await new Promise(r => setTimeout(r, 650));
+      const mRes = await pwFetchBatchWithFallback(batch, pwMarineUrl, 3);
+      if (mRes.rateLimited) {
+        hitRateLimit = true;
+        cooldownUntil = pwSetCooldown(mRes.retryAfterMs || PW_COOLDOWN_MS);
+      } else {
+        pwClearCooldown();
+      }
 
       batch.forEach((port, idx) => {
         if (wRes.data[idx]) port.weather = wRes.data[idx];
@@ -1641,8 +1747,9 @@ async function pwFetchAllData(forceRefresh = false) {
       pwUpdateMarkers();
       if (i === 0) pwRenderCards();
 
+      if (hitRateLimit) break;
       if (i + batchSize < targets.length) {
-        await new Promise(r => setTimeout(r, hitRateLimit ? 1200 : 150));
+        await new Promise(r => setTimeout(r, 650));
       }
     }
     pwSaveCache(cache);
@@ -1656,10 +1763,13 @@ async function pwFetchAllData(forceRefresh = false) {
     refreshBtn.classList.remove("spinning");
   }
   const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const cdStr = cooldownUntil > Date.now()
+    ? new Date(cooldownUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
   portWeatherState.lastUpdatedText = hitRateLimit
-    ? `Updated ${nowStr} (Open-Meteo rate limit — retry shortly)`
+    ? `Cached forecast active (Open-Meteo cooldown until ${cdStr || "shortly"})`
     : targets.length === 0
-      ? `Cached (${nowStr})`
+      ? `Synced (${nowStr})`
       : `Updated ${nowStr}`;
   if (statusLine) statusLine.textContent = portWeatherState.lastUpdatedText;
 }
@@ -1743,9 +1853,9 @@ function loadPortWeatherWorkspace(forceRefresh = false) {
     if (!portWeatherState.refreshTimer) {
       portWeatherState.refreshTimer = window.setInterval(() => {
         if (!document.hidden && typeof state !== "undefined" && state?.coastalWeatherView === "port-weather") {
-          pwFetchAllData(true);
+          pwFetchAllData(false);
         }
-      }, PW_CACHE_TTL_MS);
+      }, PW_AUTO_POLL_MS);
     }
     return;
   }

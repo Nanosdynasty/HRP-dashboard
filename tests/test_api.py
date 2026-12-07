@@ -1086,6 +1086,22 @@ class PortApiTests(unittest.TestCase):
         self.assertEqual(quarterly["rows"][-1]["period"], "2026Q2")
         self.assertNotIn("2027Q1", {row["period"] for row in quarterly["rows"]})
 
+    def test_stocks_dashboard_serializes_missing_plant_cover(self):
+        response = self.client.get(
+            "/api/coal/dashboard",
+            params={"tab": "stocks", "start": "2018-03", "end": "2026-11", "frequency": "monthly"},
+        )
+        self.assertEqual(response.status_code, 200)
+        plants = response.json()["station_plants"]
+        self.assertTrue(plants)
+        for plant in plants:
+            if plant["stock_days_basis"] == "calculated":
+                self.assertAlmostEqual(
+                    plant["stock_days"], plant["actual_stock_000t"] / plant["daily_req_000t"]
+                )
+            elif plant["stock_days_basis"] == "unavailable":
+                self.assertIsNone(plant["stock_days"])
+
     def test_trade_dashboard_uses_latest_official_import_release(self):
         payload = self.client.get(
             "/api/coal/dashboard",

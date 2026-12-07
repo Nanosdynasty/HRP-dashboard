@@ -46,7 +46,7 @@ AUTOMATION_POSTS = frozenset({
     "/api/coal/refresh", "/api/news/refresh", "/api/river-levels/refresh",
     "/api/imd/coastal-weather/refresh", "/api/bmkg/marine-weather/refresh",
     "/api/sea/marine-weather/refresh", "/api/major-port-weather/refresh",
-    "/api/weather/cyclones/refresh",
+    "/api/port-weather/refresh", "/api/weather/cyclones/refresh", "/api/berthing-status/refresh",
 })
 PUBLIC_PATHS = frozenset({
     "/auth/login", "/auth/callback", "/auth/status", "/api/auth/me",
@@ -473,6 +473,17 @@ class AccessControl:
     def __init__(self, config: AuthConfig, path: Path):
         self.config = config
         self.store = None
+        self.cloud = None
+        if os.getenv("HRP_CLOUD_AUTH", "").lower() == "true":
+            from supabase_access import CloudAccess
+            self.cloud = CloudAccess()
+            self.company = None
+            self.sso = None
+            self.identity = None
+            self.google_identity = None
+            self.config.enabled = True
+            self.config.production = True
+            return
         try:
             if not config.storage_error:
                 self.store = AccessStore(path)
@@ -495,17 +506,23 @@ class AccessControl:
             self.company = CompanyAccess(self)
 
     def current(self, request, touch=True):
+        if self.cloud:
+            return self.cloud.current(request, touch)
         if self.sso:
             return self.sso.session(request.cookies.get(COOKIE, ""), touch)
         return self.store.session(request.cookies.get(COOKIE, ""), touch) if self.store else None
 
     def admin(self, request):
+        if self.cloud:
+            return self.cloud.require_owner(request)
         user = self.current(request)
         if not self.company or not self.company.authenticated(user) or user["role"] != "admin":
             raise HTTPException(403, "Administrator access required.")
         return user
 
     def router(self):
+        if self.cloud:
+            return self.cloud.router()
         if self.sso:
             return self.sso.router()
         if self.company:
@@ -628,12 +645,19 @@ class AccessMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] not in {"http", "websocket"}:
             return await self.app(scope, receive, send)
+        if self.access.cloud:
+            return await self.access.cloud.gate(self.app, scope, receive, send)
         config = self.access.config
         request = Request({**scope, "type": "http"})
         path, method = scope["path"], scope.get("method", "GET")
         from section_permissions import requirements, can, SHELL_ASSETS
         company = self.access.company
         sso = self.access.sso
+        if (not config.enabled and not config.production and not sso
+                and scope["type"] == "http" and path.startswith("/auth/")):
+            if method in {"GET", "HEAD"}:
+                return await RedirectResponse("/", 303)(scope, receive, send)
+            return await JSONResponse({"detail": "Local login is disabled."}, 404)(scope, receive, send)
         if not sso:
             from company_auth import PUBLIC, screen
         else:
@@ -674,9 +698,22 @@ class AccessMiddleware:
                 return await RedirectResponse("/auth/login", 303)(scope, receive, send)
             return await reject(503, "Microsoft sign-in is not configured.")
         # Deliberately not a general administrator/session bypass.
-        automation = (method == "POST" and path in AUTOMATION_POSTS and config.automation_token
-                      and hmac.compare_digest(request.headers.get("X-Admin-Token", ""), config.automation_token)
-                      and not request.headers.get("origin") and not request.cookies.get(COOKIE))
+        cron_secret = os.getenv("CRON_SECRET", "").strip()
+        cron_authorized = (
+            path == "/api/cron/berthing-refresh"
+            and method in {"GET", "POST"}
+            and not request.headers.get("origin")
+            and not request.cookies.get(COOKIE)
+            and (
+                (cron_secret and hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {cron_secret}"))
+                or (config.automation_token and hmac.compare_digest(request.headers.get("X-Admin-Token", ""), config.automation_token))
+            )
+        )
+        automation = cron_authorized or (
+            method == "POST" and path in AUTOMATION_POSTS and config.automation_token
+            and hmac.compare_digest(request.headers.get("X-Admin-Token", ""), config.automation_token)
+            and not request.headers.get("origin") and not request.cookies.get(COOKIE)
+        )
         if automation:
             scope["automation_authorized"] = True
             return await self.app(scope, receive, send)

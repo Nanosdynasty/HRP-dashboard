@@ -156,3 +156,58 @@ test('port weather markup uses CSP-safe data attributes instead of inline onclic
   const popup = context.pwCreatePopup({ id: 'paradip', name: 'Paradip', flag: '🇮🇳' });
   assert.match(popup, /data-pw-open-port="paradip"/);
 });
+
+test('pwFetchAllData consumes shared /api/port-weather cache without calling Open-Meteo', async () => {
+  const { context } = createHarness();
+  const requestedUrls = [];
+  const allPorts = vm.runInContext('PW_PORTS', context);
+  const samplePortPayload = {
+    ports: Object.fromEntries(
+      allPorts.map(p => [
+        p.id,
+        { ts: Date.now(), weather: { current: { wind_speed_10m: 11, wind_gusts_10m: 15, precipitation: 0, weather_code: 1 } }, marine: { current: { wave_height: 0.7, swell_wave_height: 0.5 } } }
+      ])
+    )
+  };
+  context.fetch = async url => {
+    requestedUrls.push(String(url));
+    if (String(url).startsWith('/api/port-weather')) {
+      return { ok: true, status: 200, json: async () => samplePortPayload };
+    }
+    if (String(url).startsWith('/api/weather/cyclones')) {
+      return { ok: true, status: 200, json: async () => ({ rows: [] }) };
+    }
+    return { ok: false, status: 503, json: async () => ({}) };
+  };
+  vm.runInContext('portWeatherState.ports.splice(25)', context);
+  await context.pwFetchAllData(false);
+  assert.equal(requestedUrls.some(u => u.includes('open-meteo.com')), false);
+  assert.ok(requestedUrls.some(u => u.startsWith('/api/port-weather')));
+});
+
+test('pwFetchAllData halts Open-Meteo batch loop on first HTTP 429 and sets cooldown', async () => {
+  const store = new Map();
+  const { context } = createHarness();
+  context.window.localStorage = {
+    getItem: k => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k)
+  };
+  let openMeteoCalls = 0;
+  context.fetch = async url => {
+    const text = String(url);
+    if (text.includes('open-meteo.com')) {
+      openMeteoCalls += 1;
+      return { ok: false, status: 429, headers: { get: name => (name === 'Retry-After' ? '120' : null) } };
+    }
+    if (text.startsWith('/api/weather/cyclones')) {
+      return { ok: true, status: 200, json: async () => ({ rows: [] }) };
+    }
+    return { ok: false, status: 503, json: async () => ({}) };
+  };
+  await context.pwFetchAllData(false);
+  assert.equal(openMeteoCalls, 1);
+  assert.ok(Number(store.get('hrp_port_weather_cooldown_v1')) > Date.now());
+  await context.pwFetchAllData(false);
+  assert.equal(openMeteoCalls, 1);
+});

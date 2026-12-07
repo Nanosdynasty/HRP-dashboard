@@ -20,7 +20,7 @@ PREFIXES = {
     "/api/india/sources": "india_coal", "/api/news": "news", "/api/ais/": "live_ais",
     "/api/vessel/": "live_ais", "/api/river-levels": "rivers",
     "/api/imd/": "weather", "/api/bmkg/": "weather", "/api/sea/": "weather",
-    "/api/major-port-weather": "weather", "/api/coastal-weather/": "weather",
+    "/api/major-port-weather": "weather", "/api/port-weather": "weather", "/api/coastal-weather/": "weather",
     "/api/port-disruptions": "weather", "/api/port-disruption-outlook": "weather",
     "/api/weather": "weather", "/api/routing/": "voyage_distance",
     "/api/route": "voyage_distance", "/api/zones": "voyage_distance", "/api/bunker": "voyage_distance",
@@ -28,12 +28,18 @@ PREFIXES = {
 }
 # Executable shell assets only; data-bearing static paths never inherit this permission.
 SHELL_ASSETS = {
+    "/favicon.ico",
     "/static/index.html", "/static/css/style.css", "/static/css/styles.css",
     "/static/css/voyage-activity.css",
+    "/static/vendor/leaflet/leaflet.css", "/static/vendor/leaflet/leaflet.js",
+    "/static/vendor/leaflet/images/layers.png", "/static/vendor/leaflet/images/layers-2x.png",
+    "/static/vendor/leaflet/images/marker-icon.png", "/static/vendor/leaflet/images/marker-icon-2x.png",
+    "/static/vendor/leaflet/images/marker-shadow.png",
     "/static/js/app.js", "/static/js/broker-tools.js", "/static/js/port-outlook.js",
     "/static/js/coal-workspace.js", "/static/js/coal-enhancements.js", "/static/css/coal-workspace.css",
     "/static/js/intelligence-desk.js", "/static/js/voyage-activity.js",
     "/static/js/berthing-status.js", "/static/css/berthing-status.css",
+    "/static/css/port-weather.css", "/static/js/port-weather.js",
     "/static/auth/access-v2.js",
 }
 
@@ -44,6 +50,10 @@ def requirements(path, method, query):
     """Return (sections, edit), or None for a denied/unclassified route."""
     edit = method not in {"GET", "HEAD"} and path not in READ_POSTS
     edit = edit or query.get("force", "").lower() in {"true", "1", "yes"}
+    if path.startswith("/static/berthing-app/"):
+        return (["berthing_status"], False)
+    if path == "/static/js/port-weather-data.js":
+        return (["weather"], False)
     if path == "/static/data/ais_sample_zones.json":
         return (["port_activity"], False)
     if path == "/api/voyage/market-context":

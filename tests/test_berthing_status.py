@@ -1,4 +1,6 @@
 from app import berthing_status, berthing_status_export
+from section_permissions import can, requirements
+from pathlib import Path
 
 
 def test_berthing_snapshot_has_source_labelled_rows_and_coverage():
@@ -20,3 +22,89 @@ def test_berthing_export_contains_operational_provenance():
     text = response.body.decode("utf-8")
     assert "evidence_type" in text
     assert "source_url" in text
+
+
+def test_standalone_berthing_assets_require_section_access():
+    root = Path(__file__).resolve().parents[1] / "static" / "berthing-app"
+    assert "NanoBerth | Indian Port Berth Intelligence" in (root / "index.html").read_text(encoding="utf-8")
+    for relative in ("index.html", "assets/nanoberth-mark.svg", "scripts/app.js", "scripts/port_archive.js", "scripts/ops_list.js", "scripts/supabase_feeds.js", "data/vessels.json", "data/supabase-config.json"):
+        assert (root / relative).is_file()
+        policy = requirements(f"/static/berthing-app/{relative}", "GET", {})
+        assert policy == (["berthing_status"], False)
+        assert not can({"permissions": {"berthing_status": "hidden"}}, *policy[0])
+        assert can({"permissions": {"berthing_status": "view"}}, *policy[0])
+
+
+def test_berthing_refresh_endpoint_policy_and_status():
+    from app import berthing_refresh_status
+    policy = requirements("/api/berthing-status/refresh", "POST", {})
+    assert policy == (["berthing_status"], True)
+    assert not can({"permissions": {"berthing_status": "view"}}, *policy[0], edit=policy[1])
+    assert can({"permissions": {"berthing_status": "edit"}}, *policy[0], edit=policy[1])
+    status = berthing_refresh_status()
+    assert status["interval_seconds"] >= 300
+    assert "generated_at" in status
+
+
+def test_vercelignore_keeps_berthing_scripts_and_excludes_root_scripts():
+    root = Path(__file__).resolve().parents[1]
+    ignore_lines = [line.strip() for line in (root / ".vercelignore").read_text(encoding="utf-8").splitlines()]
+    assert "/scripts/" in ignore_lines
+    assert "scripts/" not in ignore_lines
+    assert "berthing_refresh/" not in ignore_lines
+    assert "static/berthing-app/data/supabase-config.json" in ignore_lines
+
+
+def test_hrp_berthing_stylesheet_and_cron_security(monkeypatch):
+    import json
+    import sys
+    from fastapi.testclient import TestClient
+    from app import app
+    import app as app_mod
+
+    root = Path(__file__).resolve().parents[1]
+    scripts_dir = str(root / "berthing_refresh" / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import fetch_v_ocean
+
+    found = fetch_v_ocean.extract_supabase_client(
+        'const r1="https://demoab12.supabase.co",k9="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.sig1234567890";'
+    )
+    assert found == ("https://demoab12.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.sig1234567890")
+
+    css_policy = requirements("/static/berthing-app/styles/hrp-berthing.css", "GET", {})
+    assert css_policy == (["berthing_status"], False)
+    assert (root / "static" / "berthing-app" / "styles" / "hrp-berthing.css").is_file()
+
+    vercel_cfg = json.loads((root / "vercel.json").read_text(encoding="utf-8"))
+    assert vercel_cfg["functions"]["app.py"]["maxDuration"] >= 60
+    assert vercel_cfg["crons"][0]["path"] == "/api/cron/berthing-refresh"
+
+    monkeypatch.setenv("CRON_SECRET", "cron-secret-123")
+    with TestClient(app) as client:
+        denied = client.get("/api/cron/berthing-refresh")
+        assert denied.status_code == 401
+        called = []
+
+        async def fake_refresh(force=True):
+            called.append(force)
+            return {"status": "complete", "succeeded_jobs": 10, "official_feeds_checked": 10}
+
+        monkeypatch.setattr(app_mod.berthing_refresh_manager, "refresh", fake_refresh)
+        ok = client.get("/api/cron/berthing-refresh", headers={"Authorization": "Bearer cron-secret-123"})
+        assert ok.status_code == 200
+        assert called == [True]
+
+
+def test_protect_from_regression_keeps_cached_vessels(tmp_path):
+    import json
+    from berthing_refresh_service import _protect_from_regression
+
+    old_payload = {"generated_at": "2026-12-02T08:00:00+05:30", "sources": [{"report_date": "2026-12-02", "status": "loaded"}], "vessels": [{"vessel_name": "MV SAFE"}]}
+    (tmp_path / "kamarajar-port.json").write_text(json.dumps({"generated_at": "2026-12-02T09:00:00+05:30", "sources": [{"status": "source_unavailable"}], "vessels": []}), encoding="utf-8")
+    jobs = [{"source": "fetch_kamarajar.py", "ok": True}]
+    _protect_from_regression(tmp_path, {"kamarajar-port.json": old_payload}, jobs)
+    repaired = json.loads((tmp_path / "kamarajar-port.json").read_text(encoding="utf-8"))
+    assert repaired["vessels"] == [{"vessel_name": "MV SAFE"}]
+    assert any(job.get("carried_forward") for job in jobs)

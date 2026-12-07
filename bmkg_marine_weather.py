@@ -9,6 +9,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -570,6 +571,14 @@ class BmkgMarineWeatherManager:
             except Exception as exc:
                 self.last_error = str(exc)
                 log.warning("BMKG maritime refresh failed: %s", exc)
+                if os.getenv("META_MODEL_API_KEY", "").strip():
+                    # Review official source links at most daily. Model output
+                    # never becomes a forecast or alters the BMKG source URL.
+                    try:
+                        from meta_weather_sources import review_bmkg_sources
+                        await asyncio.to_thread(review_bmkg_sources, self.cache_path.parents[1])
+                    except Exception as review_exc:
+                        log.warning("Meta weather source review failed: %s", type(review_exc).__name__)
                 wait_seconds = min(self.refresh_seconds, FAILED_REFRESH_RETRY_SECONDS)
             await asyncio.sleep(wait_seconds)
 

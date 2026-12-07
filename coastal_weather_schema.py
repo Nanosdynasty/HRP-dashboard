@@ -6,6 +6,7 @@ those concepts separate so an absent closure notice is never rendered as "Open".
 """
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional
@@ -72,7 +73,10 @@ def _port_status(row: Dict[str, Any]) -> tuple[str, bool]:
 def normalize_coastal_weather_row(
     value: Dict[str, Any], *, fetched_at: Any = None, now: Optional[datetime] = None
 ) -> Dict[str, Any]:
-    row = dict(value)
+    # Some upstream providers serialize non-finite numeric placeholders. They
+    # are missing observations, not valid JSON numbers or weather measurements.
+    row = {key: (None if isinstance(item, float) and not math.isfinite(item) else item)
+           for key, item in value.items()}
     now = now or datetime.now(timezone.utc)
     status, status_reported = _port_status(row)
     row["port_operational_status"] = status

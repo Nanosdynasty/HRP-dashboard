@@ -148,6 +148,31 @@ PORTS.update({
     "Jubail / Ras Al-Khair": {"country": "Saudi Arabia", "region": "Middle East", "lat": 27.07, "lon": 49.61, "tier": 1},
     "Karachi": {"country": "Pakistan", "region": "Middle East", "lat": 24.79, "lon": 66.97, "tier": 1},
     "Port Qasim": {"country": "Pakistan", "region": "Middle East", "lat": 24.76, "lon": 67.34, "tier": 1},
+    # Port-point fallback while BMKG's maritime API is unavailable. These are
+    # separate MET Norway forecasts, never relabelled as BMKG marine forecasts.
+    "Tanjung Priok": {"country": "Indonesia", "region": "Southeast Asia", "lat": -6.104, "lon": 106.882, "tier": 1},
+    "Tanjung Perak": {"country": "Indonesia", "region": "Southeast Asia", "lat": -7.197, "lon": 112.733, "tier": 1},
+    "Balikpapan / Kariangau": {"country": "Indonesia", "region": "Southeast Asia", "lat": -1.216, "lon": 116.770, "tier": 1},
+    "Makassar": {"country": "Indonesia", "region": "Southeast Asia", "lat": -5.122, "lon": 119.408, "tier": 1},
+    "Taboneo": {"country": "Indonesia", "region": "Southeast Asia", "lat": -3.728, "lon": 114.486, "tier": 1},
+    "Muara Berau": {"country": "Indonesia", "region": "Southeast Asia", "lat": -0.333, "lon": 117.444, "tier": 1},
+    "Tarahan": {"country": "Indonesia", "region": "Southeast Asia", "lat": -5.522, "lon": 105.341, "tier": 1},
+    "Bengkulu": {"country": "Indonesia", "region": "Southeast Asia", "lat": -3.792, "lon": 102.259, "tier": 2},
+    "Samarinda": {"country": "Indonesia", "region": "Southeast Asia", "lat": -0.500, "lon": 117.160, "tier": 1},
+    "Tanjung Bara": {"country": "Indonesia", "region": "Southeast Asia", "lat": 0.532, "lon": 117.771, "tier": 1},
+    "Panjang": {"country": "Indonesia", "region": "Southeast Asia", "lat": -5.469, "lon": 105.320, "tier": 1},
+    "Cirebon": {"country": "Indonesia", "region": "Southeast Asia", "lat": -6.703, "lon": 108.595, "tier": 2},
+    "Tanjung Emas": {"country": "Indonesia", "region": "Southeast Asia", "lat": -6.919, "lon": 110.416, "tier": 1},
+    "Gresik": {"country": "Indonesia", "region": "Southeast Asia", "lat": -7.112, "lon": 112.675, "tier": 1},
+    "Pontianak": {"country": "Indonesia", "region": "Southeast Asia", "lat": 0.045, "lon": 109.211, "tier": 2},
+    "Banjarmasin / Trisakti": {"country": "Indonesia", "region": "Southeast Asia", "lat": -3.499, "lon": 114.499, "tier": 1},
+    "Sangatta": {"country": "Indonesia", "region": "Southeast Asia", "lat": 0.529, "lon": 117.645, "tier": 1},
+    "Batu Ampar": {"country": "Indonesia", "region": "Southeast Asia", "lat": 1.165, "lon": 104.002, "tier": 2},
+    "Dumai": {"country": "Indonesia", "region": "Southeast Asia", "lat": 1.700, "lon": 101.469, "tier": 2},
+    "Kendari": {"country": "Indonesia", "region": "Southeast Asia", "lat": -3.972, "lon": 122.614, "tier": 2},
+    "Bitung": {"country": "Indonesia", "region": "Southeast Asia", "lat": 1.437, "lon": 125.187, "tier": 2},
+    "Teluk Bayur": {"country": "Indonesia", "region": "Southeast Asia", "lat": -0.998, "lon": 100.371, "tier": 1},
+    "Belawan": {"country": "Indonesia", "region": "Southeast Asia", "lat": 3.796, "lon": 98.714, "tier": 1},
 })
 
 

@@ -337,6 +337,7 @@ def test_policy_classifies_shared_and_cross_section_data():
     assert requirements('/api/layer-facets','GET',{'trackers':'solar,coal_mines'})==(['energy','commodities'],False)
     assert requirements('/api/unknown','GET',{}) is None
     assert requirements('/api/weather/cyclones/refresh','POST',{})==(['weather'],True)
+    assert requirements('/static/js/port-weather-data.js','GET',{})==(['weather'],False)
 
 def test_password_bounds_csrf_and_microsoft_verification_no_data(system):
     access,client,_=system

@@ -1,6 +1,7 @@
 import unittest
 
 from app import ports
+from port_catalog import PortCatalog
 
 
 class PortCatalogQualityTests(unittest.TestCase):
@@ -31,6 +32,15 @@ class PortCatalogQualityTests(unittest.TestCase):
         self.assertTrue(
             all(link["match_confidence"] in {"high", "medium"} for link in links)
         )
+
+    def test_terminal_index_retains_nearby_match_across_latitude_bucket(self):
+        terminal = {"name": "Example Coal Terminal", "location": "Example Port",
+                    "lat": 2.01, "lon": 70.0, "status": "Operating"}
+        port = {"name": "Example Port", "alternate_name": "", "lat": 1.99, "lon": 70.0}
+        indexed = PortCatalog._index_terminals([terminal])
+        matches = PortCatalog._terminal_matches(port, indexed)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["match_confidence"], "high")
 
     def test_unknown_values_are_not_coerced_to_zero(self):
         missing_draft = [

@@ -95,6 +95,20 @@ class GlobalCycloneApiTests(unittest.TestCase):
         self.assertIn("Tropical Cyclone TEST-26", exported.text)
         self.assertIn("Tokyo", exported.text)
 
+    def test_empty_feed_is_reported_as_successful_no_active_state(self):
+        global_cyclone_manager.payload = {
+            "provider": "GDACS",
+            "fetched_at": "2026-11-30T10:34:22+00:00",
+            "rows": [],
+        }
+        response = self.client.get("/api/weather/cyclones")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["active_count"], 0)
+        self.assertEqual(payload["feed_status"], "no_active_events")
+        self.assertIn("No active tropical cyclones", payload["status_message"])
+        self.assertEqual(payload["last_successful_check_at"], payload["fetched_at"])
+
 
 if __name__ == "__main__":
     unittest.main()

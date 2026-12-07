@@ -8,3 +8,4 @@ node_modules/
 *.duckdb.building
 data/india_coal_master/npp_master.manifest.json
 tmp/
+.vercel

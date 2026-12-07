@@ -383,9 +383,17 @@ class GlobalCycloneManager:
                     "schema_version": SCHEMA_VERSION,
                     "provider": "GDACS",
                     "fetched_at": now.isoformat(),
+                    "last_successful_check_at": now.isoformat(),
                     "next_refresh_at": (now + timedelta(seconds=self.refresh_seconds)).isoformat(),
                     "refresh_seconds": self.refresh_seconds,
                     "rows": rows,
+                    "active_count": len(rows),
+                    "feed_status": "active_events" if rows else "no_active_events",
+                    "status_message": (
+                        f"{len(rows)} active tropical cyclone{'s' if len(rows) != 1 else ''} reported by GDACS."
+                        if rows else
+                        "No active tropical cyclones are currently reported by GDACS."
+                    ),
                     "source_url": GDACS_SEARCH,
                     "source_attribution": "Global Disaster Alert and Coordination System (GDACS), UN–European Commission/JRC",
                 }
