@@ -784,7 +784,7 @@ function activateMode(mode) {
     document.querySelector(".map-topbar").hidden = true;
     document.querySelector(".map-key").hidden = true;
     const frame = document.getElementById("berthing-app-frame");
-    if (!frame.getAttribute("src")) frame.src = "/static/berthing-app/index.html?v=20261202-hrp-ui2";
+    if (!frame.getAttribute("src")) frame.src = "/static/berthing-app/index.html?v=20261215-berthing";
     document.getElementById("berthing-return").onclick = () => activateMode("ports");
     const expandBtn = document.getElementById("berthing-expand-toggle");
     if (expandBtn && !expandBtn.dataset.bound) {
