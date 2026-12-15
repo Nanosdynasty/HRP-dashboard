@@ -125,6 +125,7 @@ def _run_job(
         completed = subprocess.run(
             cmd,
             cwd=refresh_root,
+            env=_collector_env(),
             text=True,
             capture_output=True,
             timeout=timeout_sec,
@@ -137,6 +138,16 @@ def _run_job(
         }
     except (OSError, subprocess.TimeoutExpired) as exc:
         return {"source": label, "output": output_name, "ok": False, "message": str(exc)[:300]}
+
+
+def _collector_env() -> dict[str, str]:
+    """Give child collectors the same dependency paths as the Vercel app."""
+    env = os.environ.copy()
+    paths = [str(path) for path in sys.path if path]
+    if env.get("PYTHONPATH"):
+        paths.extend(path for path in env["PYTHONPATH"].split(os.pathsep) if path)
+    env["PYTHONPATH"] = os.pathsep.join(dict.fromkeys(paths))
+    return env
 
 
 def _latest_generated_at(feeds: dict[str, dict[str, Any]]) -> str:
@@ -322,7 +333,7 @@ def refresh_berthing_feeds(
         "--data-dir",
         str(work_dir),
     ]
-    status_run = subprocess.run(status_cmd, cwd=refresh_root, text=True, capture_output=True, timeout=20)
+    status_run = subprocess.run(status_cmd, cwd=refresh_root, env=_collector_env(), text=True, capture_output=True, timeout=20)
     if status_run.returncode != 0:
         raise RuntimeError("Official source status build failed: " + status_run.stderr[-300:])
 
