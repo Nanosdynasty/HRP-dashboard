@@ -1,5 +1,7 @@
 import httpx
 import pytest
+import json
+import re
 
 from berthing_archive_store import BerthingArchiveStore
 
@@ -49,3 +51,6 @@ def test_archive_upsert_snapshots_skips_config_and_uses_merge_duplicates():
     assert count == 1
     assert b"supabase-config.json" not in captured[0].content
     assert b"2026-12-02" in captured[0].content
+    row = json.loads(captured[0].content)[0]
+    assert re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+    assert row["vessel_count"] == 1

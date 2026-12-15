@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import hashlib
+import json
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
@@ -79,7 +81,11 @@ class BerthingArchiveStore:
                 "archive_date": day,
                 "feed_name": name,
                 "payload": payload,
+                "sha256": hashlib.sha256(
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+                ).hexdigest(),
                 "report_date": _extract_feed_report_date(payload),
+                "vessel_count": len(payload.get("vessels", [])) if isinstance(payload.get("vessels"), list) else 0,
                 "recorded_at": stamp,
             }
             for name, payload in sorted(feeds.items())

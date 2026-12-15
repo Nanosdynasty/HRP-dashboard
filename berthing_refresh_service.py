@@ -83,6 +83,28 @@ def _seed_work_dir(base_dir: Path, upload_dir: Path, work_dir: Path) -> None:
                 break
 
 
+def _hydrate_cloud_seed(upload_dir: Path) -> None:
+    """Start a stateless cloud refresh from the last validated shared snapshot."""
+    if not os.getenv("VERCEL") or not os.getenv("SUPABASE_URL", "").strip():
+        return
+    from supabase_api_key import privileged_key
+    if not privileged_key():
+        return
+    try:
+        from supabase_snapshot_store import SnapshotStore
+        result = SnapshotStore.from_env().read_json("berthing/feeds")
+        if result is None:
+            return
+        payload, _ = result
+        validate_snapshot("berthing/feeds", payload)
+        _atomic_write_bytes(
+            upload_dir / "_berthing_status" / "all_feeds.json",
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8"),
+        )
+    except Exception as exc:
+        log.warning("Could not hydrate the active berthing snapshot: %s", type(exc).__name__)
+
+
 def _run_job(
     refresh_root: Path,
     work_dir: Path,
@@ -123,6 +145,15 @@ def _latest_generated_at(feeds: dict[str, dict[str, Any]]) -> str:
             except ValueError:
                 pass
     return max(candidates) if candidates else datetime.now(timezone.utc).isoformat()
+
+
+def _same_instant(left: str | None, right: str | None) -> bool:
+    if not left or not right:
+        return False
+    try:
+        return datetime.fromisoformat(left.replace("Z", "+00:00")) == datetime.fromisoformat(right.replace("Z", "+00:00"))
+    except ValueError:
+        return False
 
 
 def _feed_report_date(payload: dict[str, Any] | None) -> str:
@@ -220,21 +251,21 @@ def publish_berthing_snapshot(upload_dir: Path) -> dict[str, Any]:
     """Publish local all_feeds.json to Supabase Storage and daily archive table when configured."""
     url = os.getenv("SUPABASE_URL", "").strip()
     if not url:
-        return {"storage_published": False, "archive_rows": 0}
+        return {"storage_published": False, "storage_available": False, "archive_rows": 0}
     from supabase_api_key import privileged_key
     from supabase_snapshot_store import SnapshotStore
 
     if not privileged_key():
-        return {"storage_published": False, "archive_rows": 0}
+        return {"storage_published": False, "storage_available": False, "archive_rows": 0}
     all_feeds_path = upload_dir / "_berthing_status" / "all_feeds.json"
     if not all_feeds_path.is_file():
-        return {"storage_published": False, "archive_rows": 0}
+        return {"storage_published": False, "storage_available": False, "archive_rows": 0}
     payload = json.loads(all_feeds_path.read_text(encoding="utf-8"))
     store = SnapshotStore.from_env()
     source_time = payload.get("generated_at")
     active = store.active("berthing/feeds")
     storage_published = False
-    if not active or active.get("source_observed_at") != source_time:
+    if not active or not _same_instant(active.get("source_observed_at"), source_time):
         store.publish_json(
             "berthing/feeds",
             payload,
@@ -249,7 +280,7 @@ def publish_berthing_snapshot(upload_dir: Path) -> dict[str, Any]:
     if isinstance(feeds, dict) and feeds:
         day = datetime.now(IST).date().isoformat()
         archive_rows = BerthingArchiveStore.from_env().upsert_snapshots(day, feeds)
-    return {"storage_published": storage_published, "archive_rows": archive_rows}
+    return {"storage_published": storage_published, "storage_available": True, "archive_rows": archive_rows}
 
 
 def refresh_berthing_feeds(
@@ -266,6 +297,7 @@ def refresh_berthing_feeds(
 
     effective_timeout = timeout_sec if timeout_sec is not None else (18 if os.getenv("VERCEL") else 25)
     work_dir = upload_dir / "_berthing_refresh_work"
+    _hydrate_cloud_seed(upload_dir)
     _seed_work_dir(base_dir, upload_dir, work_dir)
     previous_feeds = _capture_feeds(work_dir)
     started_at = datetime.now(timezone.utc).isoformat()
@@ -432,4 +464,6 @@ if __name__ == "__main__":
     if cli_args.publish:
         run_report["supabase_sync"] = publish_berthing_snapshot(uploads_root)
     print(json.dumps(run_report, ensure_ascii=False))
+    if cli_args.publish and not run_report["supabase_sync"].get("storage_available"):
+        raise SystemExit("Berthing feeds were not published to Supabase; check the configured URL and secret key")
     raise SystemExit(0)

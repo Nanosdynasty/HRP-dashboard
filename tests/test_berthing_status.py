@@ -108,3 +108,28 @@ def test_protect_from_regression_keeps_cached_vessels(tmp_path):
     repaired = json.loads((tmp_path / "kamarajar-port.json").read_text(encoding="utf-8"))
     assert repaired["vessels"] == [{"vessel_name": "MV SAFE"}]
     assert any(job.get("carried_forward") for job in jobs)
+
+
+def test_snapshot_timestamp_comparison_accepts_equivalent_timezones():
+    from berthing_refresh_service import _same_instant
+
+    assert _same_instant("2026-12-15T11:11:14+05:30", "2026-12-15T05:41:14+00:00")
+    assert not _same_instant("2026-12-15T11:11:14+05:30", "2026-12-15T05:41:15+00:00")
+
+
+def test_cloud_refresh_seeds_from_active_snapshot(monkeypatch, tmp_path):
+    import json
+    from cloud_snapshot_runtime import BERTHING_FEED_FILES
+    from berthing_refresh_service import _hydrate_cloud_seed, _seed_work_dir
+    from supabase_snapshot_store import SnapshotStore
+
+    fresh_feed = {"generated_at": "2026-12-15T11:00:00+05:30", "sources": [{"report_date": "2026-12-15"}], "vessels": [{"vessel_name": "MV CURRENT"}]}
+    payload = {"generated_at": "2026-12-15T11:00:00+05:30", "feeds": {name: (fresh_feed if name == "visakhapatnam-port.json" else {}) for name in BERTHING_FEED_FILES}}
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr("supabase_api_key.privileged_key", lambda: "test-key")
+    monkeypatch.setattr(SnapshotStore, "from_env", classmethod(lambda cls: type("FakeStore", (), {"read_json": lambda self, dataset: (payload, {})})()))
+    _hydrate_cloud_seed(tmp_path)
+    _seed_work_dir(tmp_path / "missing_base", tmp_path, tmp_path / "work")
+    seeded = json.loads((tmp_path / "work" / "visakhapatnam-port.json").read_text(encoding="utf-8"))
+    assert seeded["vessels"][0]["vessel_name"] == "MV CURRENT"
