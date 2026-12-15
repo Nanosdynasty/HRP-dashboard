@@ -50,6 +50,19 @@ def test_mirror_does_not_repeat_unchanged_download(tmp_path):
     assert store.reads == 1
 
 
+def test_mirror_fetches_on_first_check_when_worker_uptime_is_short(monkeypatch, tmp_path):
+    class Store:
+        def active(self, dataset):
+            return {"sha256": "first"}
+
+        def read_json(self, dataset, metadata):
+            return {"fetched_at": "2026-12-15T00:00:00Z", "rows": []}, metadata
+
+    monkeypatch.setattr("cloud_snapshot_runtime.time.monotonic", lambda: 5.0)
+    mirror = CloudSnapshotMirror(tmp_path, Store(), check_seconds=300)
+    assert mirror.ensure("weather/imd") is True
+
+
 def test_snapshot_requires_matching_shape_and_timestamp():
     with pytest.raises(ValueError):
         validate_snapshot("news/feed", {"rows": []})

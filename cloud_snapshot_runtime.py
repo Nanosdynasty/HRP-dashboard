@@ -103,7 +103,8 @@ class CloudSnapshotMirror:
             raise ValueError("Unknown snapshot dataset")
         with self._lock:
             now = time.monotonic()
-            if now - self._checked.get(dataset, 0) < self.check_seconds:
+            last_checked = self._checked.get(dataset)
+            if last_checked is not None and now - last_checked < self.check_seconds:
                 return False
             target = self.root / SNAPSHOT_PATHS[dataset]
             try:
