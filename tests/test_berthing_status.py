@@ -133,3 +133,13 @@ def test_cloud_refresh_seeds_from_active_snapshot(monkeypatch, tmp_path):
     _seed_work_dir(tmp_path / "missing_base", tmp_path, tmp_path / "work")
     seeded = json.loads((tmp_path / "work" / "visakhapatnam-port.json").read_text(encoding="utf-8"))
     assert seeded["vessels"][0]["vessel_name"] == "MV CURRENT"
+
+
+def test_packaged_berthing_feed_is_used_when_cloud_copy_is_missing(monkeypatch, tmp_path):
+    import app as app_mod
+
+    monkeypatch.setattr(app_mod, "BERTHING_DATA_DIR", tmp_path)
+    monkeypatch.setattr(app_mod, "cloud_snapshot_mirror", None)
+    monkeypatch.setattr(app_mod.berthing_refresh_manager, "last_report", None)
+    feed = app_mod._berthing_json("visakhapatnam-port.json")
+    assert feed.get("sources")

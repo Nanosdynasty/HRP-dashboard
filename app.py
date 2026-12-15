@@ -3572,11 +3572,14 @@ def _berthing_json(name: str) -> dict[str, Any]:
                 return feeds[name]
         except (OSError, ValueError):
             pass
-    path = BERTHING_DATA_DIR / name
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {}
+    for path in (BERTHING_DATA_DIR / name, BASE_DIR / "berthing_refresh" / "data" / name):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                return payload
+        except (OSError, json.JSONDecodeError):
+            continue
+    return {}
 
 
 @app.get("/api/berthing-status/feed/{name}")
@@ -3606,6 +3609,8 @@ def berthing_refresh_status():
         "next_check_at": _next_berthing_check_at(latest, berthing_refresh_manager.interval_seconds),
         "scheduler_mode": "local_background" if RUN_BACKGROUND_COLLECTORS else "cloud_cron",
         "interval_seconds": berthing_refresh_manager.interval_seconds,
+        "cloud_snapshot_enabled": cloud_snapshot_mirror is not None,
+        "cloud_snapshot_cached": (UPLOAD_DIR / "_berthing_status" / "all_feeds.json").is_file(),
     }
 
 
