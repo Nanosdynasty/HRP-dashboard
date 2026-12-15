@@ -311,7 +311,7 @@ def refresh_berthing_feeds(
     if not (refresh_root / "scripts").is_dir():
         raise FileNotFoundError("berthing_refresh/scripts is not available in this runtime")
 
-    effective_timeout = timeout_sec if timeout_sec is not None else (40 if os.getenv("VERCEL") else 25)
+    effective_timeout = timeout_sec if timeout_sec is not None else (30 if os.getenv("VERCEL") else 25)
     work_dir = upload_dir / "_berthing_refresh_work"
     _hydrate_cloud_seed(upload_dir)
     _seed_work_dir(base_dir, upload_dir, work_dir)
