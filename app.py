@@ -3611,6 +3611,7 @@ def berthing_refresh_status():
         "interval_seconds": berthing_refresh_manager.interval_seconds,
         "cloud_snapshot_enabled": cloud_snapshot_mirror is not None,
         "cloud_snapshot_cached": (UPLOAD_DIR / "_berthing_status" / "all_feeds.json").is_file(),
+        "cloud_snapshot_error": cloud_snapshot_mirror.last_error.get("berthing/feeds") if cloud_snapshot_mirror else None,
     }
 
 

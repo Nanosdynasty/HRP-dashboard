@@ -86,6 +86,7 @@ class CloudSnapshotMirror:
         self.check_seconds = max(30, check_seconds)
         self._checked: dict[str, float] = {}
         self._hashes: dict[str, str] = {}
+        self.last_error: dict[str, str] = {}
         self._lock = threading.Lock()
 
     @classmethod
@@ -108,6 +109,7 @@ class CloudSnapshotMirror:
             try:
                 metadata = self.store.active(dataset)
                 if not metadata:
+                    self.last_error[dataset] = "NoActiveSnapshot"
                     self._checked[dataset] = now
                     return False
                 digest = metadata["sha256"]
@@ -116,6 +118,7 @@ class CloudSnapshotMirror:
                     return False
                 result = self.store.read_json(dataset, metadata)
                 if result is None:
+                    self.last_error[dataset] = "SnapshotObjectMissing"
                     return False
                 payload, _ = result
                 validate_snapshot(dataset, payload)
@@ -133,9 +136,11 @@ class CloudSnapshotMirror:
                 finally:
                     temporary.unlink(missing_ok=True)
                 self._hashes[dataset] = digest
+                self.last_error.pop(dataset, None)
                 self._checked[dataset] = now
                 return True
             except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError) as exc:
+                self.last_error[dataset] = f"{type(exc).__name__}:{exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError) else type(exc).__name__
                 log.warning("Snapshot mirror could not load %s: %s", dataset, type(exc).__name__)
                 self._checked[dataset] = now
                 return False

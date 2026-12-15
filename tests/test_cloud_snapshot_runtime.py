@@ -26,6 +26,7 @@ def test_mirror_keeps_validated_copy_when_new_version_is_invalid(tmp_path):
     store.payload = {"fetched_at": "2026-12-01T00:00:00Z", "rows": "invalid"}
     mirror._checked.clear()
     assert mirror.ensure("weather/imd") is False
+    assert mirror.last_error["weather/imd"] == "ValueError"
     assert json.loads(target.read_text(encoding="utf-8"))["rows"] == [{"id": 1}]
     assert mirror._hashes["weather/imd"] == "first"
 
