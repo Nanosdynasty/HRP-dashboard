@@ -1300,13 +1300,13 @@
             <span id="schedModeBadge" class="px-2.5 py-0.5 rounded text-xs font-bold bg-[#e6f6f1] text-[#066351] border border-[#b5e3d7]">Active</span>
           </div>
           <p class="text-xs text-slate-500 leading-relaxed">
-            Official port reports and Adani/V-Ocean feeds auto-refresh hourly locally and run via scheduled cloud workflows at <strong>05:47, 08:17, 11:47, 17:47 and 23:47 IST</strong> with non-destructive fallback protection.
+            Official port reports run through the cloud schedule each morning at approximately <strong>08:17 IST</strong>. An editor can also request an on-demand check. Source report dates remain visible when a check cannot obtain a newer filing.
           </p>
 
           <div class="space-y-3 pt-2 border-t border-slate-200 text-xs">
             <div>
               <label for="schedTimeInput" class="block text-slate-500 mb-1">Active refresh cadence (IST)</label>
-              <input id="schedTimeInput" type="text" value="Local hourly + Cloud Cron: 05:47, 08:17, 11:47, 17:47, 23:47 IST" disabled class="w-full px-3 py-2 font-mono text-[11px]" />
+              <input id="schedTimeInput" type="text" value="Cloud: daily, approximately 08:17 IST · editor on-demand checks" disabled class="w-full px-3 py-2 font-mono text-[11px]" />
             </div>
 
             <div class="hidden items-center justify-between py-2">

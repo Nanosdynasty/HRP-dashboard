@@ -4318,7 +4318,7 @@ const INITIAL_VESSELS = [
       updateFeedStatusBanner();
 
       // Initial logs
-      appendSyncLog('Adani checks hourly at :47 IST; daily official reports check at 05:47, 08:00, 11:47, 17:47 and 23:47 IST via GitHub Actions. Yesterday’s official report remains visible when today’s is unavailable.', 'success');
+      appendSyncLog('Cloud reports are checked daily around 08:17 IST. Editors can request an additional check. The last dated official report remains visible when a newer one is unavailable.', 'info');
       appendSyncLog(generatedFeedMeta
         ? `Loaded generated feed from Paradip report ${generatedFeedMeta.source.report_date}.`
         : `Generated feed unavailable; loaded embedded fallback (${generatedFeedLoadError}).`, 'info');

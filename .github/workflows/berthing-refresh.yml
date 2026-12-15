@@ -1,13 +1,8 @@
 name: Refresh Indian Port Berthing Feeds
 
 on:
-  schedule:
-    # 05:47, 08:17, 11:47, 17:47, 23:47 IST
-    - cron: "17 0 * * *"
-    - cron: "47 2 * * *"
-    - cron: "17 6 * * *"
-    - cron: "17 12 * * *"
-    - cron: "17 18 * * *"
+  # Scheduled runs require the HRP Supabase publishing secrets in this repository.
+  # Until configured, the secured Vercel daily cron is the active schedule.
   workflow_dispatch:
 
 permissions:

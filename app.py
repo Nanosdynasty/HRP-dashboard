@@ -3635,7 +3635,7 @@ def _next_berthing_check_at(latest: datetime | None, interval_seconds: int) -> s
         return candidate.isoformat()
     ist = timezone(timedelta(hours=5, minutes=30))
     now_ist = now_utc.astimezone(ist)
-    slots = ((5, 47), (8, 17), (11, 47), (17, 47), (23, 47))
+    slots = ((8, 17),)
     candidates = [
         now_ist.replace(hour=h, minute=m, second=0, microsecond=0) + timedelta(days=offset)
         for offset in (0, 1)

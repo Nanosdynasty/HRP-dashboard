@@ -143,3 +143,13 @@ def test_packaged_berthing_feed_is_used_when_cloud_copy_is_missing(monkeypatch, 
     monkeypatch.setattr(app_mod.berthing_refresh_manager, "last_report", None)
     feed = app_mod._berthing_json("visakhapatnam-port.json")
     assert feed.get("sources")
+
+
+def test_cloud_berthing_status_reports_the_configured_daily_slot(monkeypatch):
+    import app as app_mod
+    from datetime import datetime, timedelta, timezone
+
+    monkeypatch.setattr(app_mod, "RUN_BACKGROUND_COLLECTORS", False)
+    next_check = datetime.fromisoformat(app_mod._next_berthing_check_at(None, 3600))
+    ist_time = next_check.astimezone(timezone(timedelta(hours=5, minutes=30)))
+    assert (ist_time.hour, ist_time.minute) == (8, 17)
