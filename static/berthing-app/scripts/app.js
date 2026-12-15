@@ -4172,7 +4172,12 @@ const INITIAL_VESSELS = [
         const serverRefresh = await triggerServerBerthingRefresh();
         if (serverRefresh.ok) {
           const r = serverRefresh.report || {};
-          appendSyncLog(`Live server refresh completed (${r.succeeded_jobs ?? '?'}/${r.official_feeds_checked ?? '?'} feeds checked).`, 'success');
+          const succeeded = r.succeeded_jobs ?? 0;
+          const checked = r.official_feeds_checked ?? 0;
+          appendSyncLog(`Live server refresh ${succeeded === checked ? 'completed' : 'partially completed'} (${succeeded}/${checked} feeds checked).`, succeeded === checked ? 'success' : 'info');
+          for (const job of (r.jobs || []).filter(item => !item.ok)) {
+            appendSyncLog(`${job.source || 'Source'} check failed: ${String(job.message || 'No error detail').slice(-180)}`, 'info');
+          }
         } else {
           appendSyncLog(`Live server refresh skipped or unavailable (HTTP ${serverRefresh.status || 'network'}); checking latest deployed snapshot.`, 'info');
         }
