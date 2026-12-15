@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NanoBerth | Indian Port Berth Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nanoberth-mark.svg">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="scripts/theme.js?v=20261202-hrp-ui"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      --text-primary: #f8fafc;
+      --text-secondary: #d7dee8;
+      --text-muted: #a8b3c4;
+      --control-border: #475569;
+    }
+    /* Fallback layout rules in case CDN is slow */
+    .fallback-container { width: 100%; margin: 0; padding: 0 1rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.625rem 0.75rem; text-align: left; border-bottom: 1px solid #1e293b; }
+    th { background-color: #090d16; color: #94a3b8; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    input, select, button { font-family: inherit; }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .pulse-dot {
+      animation: pulse-ring 2s infinite;
+    }
+    .dashboard-shell {
+      width: 100%;
+      margin: 0;
+      padding-left: clamp(0.75rem, 1.45vw, 2rem);
+      padding-right: clamp(0.75rem, 1.45vw, 2rem);
+    }
+    .port-chart-viewport { overflow-x: auto; overscroll-behavior-inline: contain; }
+    .port-chart-canvas-wrap { position: relative; width: 100%; min-width: 1280px; height: 430px; }
+    .operational-filter-button {
+      display: inline-flex;
+      min-height: 2.5rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      border: 1px solid var(--control-border);
+      border-radius: 0.65rem;
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-secondary);
+      padding: 0.55rem 0.8rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .operational-filter-button:hover {
+      border-color: #38bdf8;
+      color: var(--text-primary);
+    }
+    .operational-filter-button:focus-visible {
+      outline: 3px solid rgba(56, 189, 248, 0.45);
+      outline-offset: 2px;
+    }
+    .operational-filter-button[aria-pressed="true"] {
+      border-color: #38bdf8;
+      background: #075985;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .operational-filter-count {
+      min-width: 1.65rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      padding: 0.12rem 0.42rem;
+      color: inherit;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.7rem;
+      line-height: 1.2rem;
+      text-align: center;
+    }
+    .operational-filter-button[data-op-filter="waiting"] {
+      border-color: #DB2F34;
+      box-shadow: inset 4px 0 0 #DB2F34;
+    }
+    .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] {
+      border-color: #DB2F34;
+      background: #003671;
+      color: #ffffff;
+      box-shadow: inset 4px 0 0 #DB2F34, 0 0 0 1px rgba(219, 47, 52, 0.22);
+    }
+    .operational-filter-button[data-op-filter="sailed"] {
+      border-color: #64748b;
+    }
+    .operational-filter-button[data-op-filter="sailed"][aria-pressed="true"] {
+      border-color: #94a3b8;
+      background: #334155;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.25);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+    /* Alternate themes. These overrides preserve the existing Tailwind layout. */
+    html[data-theme="light"] body {
+      background: #f1f5f9;
+      color: #0f172a;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --control-border: #94a3b8;
+    }
+    html[data-theme="light"] [class*="bg-slate-950"],
+    html[data-theme="light"] [class*="bg-slate-900"] { background-color: #ffffff !important; }
+    html[data-theme="light"] [class*="bg-slate-800"] { background-color: #f8fafc !important; }
+    html[data-theme="light"] [class*="bg-slate-700"] { background-color: #e2e8f0 !important; }
+    html[data-theme="light"] [class*="text-white"],
+    html[data-theme="light"] [class*="text-slate-100"],
+    html[data-theme="light"] [class*="text-slate-200"] { color: #0f172a !important; }
+    html[data-theme="light"] [class*="text-slate-300"] { color: #334155 !important; }
+    html[data-theme="light"] [class*="text-slate-400"],
+    html[data-theme="light"] [class*="text-slate-500"] { color: #475569 !important; }
+    html[data-theme="light"] [class*="text-sky-400"] { color: #0369a1 !important; }
+    html[data-theme="light"] [class*="text-emerald-400"] { color: #047857 !important; }
+    html[data-theme="light"] [class*="text-indigo-300"],
+    html[data-theme="light"] [class*="text-indigo-400"] { color: #4338ca !important; }
+    html[data-theme="light"] [class*="text-teal-300"] { color: #0f766e !important; }
+    html[data-theme="light"] [class*="text-amber-200"],
+    html[data-theme="light"] [class*="text-amber-300"],
+    html[data-theme="light"] [class*="text-amber-400"] { color: #854d0e !important; }
+    html[data-theme="light"] [class*="border-slate-800"],
+    html[data-theme="light"] [class*="border-slate-700"],
+    html[data-theme="light"] [class*="border-slate-600"] { border-color: #cbd5e1 !important; }
+    html[data-theme="light"] th { background-color: #e2e8f0; color: #475569; }
+    html[data-theme="light"] th, html[data-theme="light"] td { border-bottom-color: #cbd5e1; }
+    html[data-theme="light"] #portRefreshRows a { color: #075985 !important; }
+    html[data-theme="light"] #portRefreshRows .refresh-status-badge[data-kind="failed"] { color: #991b1b !important; }
+    html[data-theme="light"] #portRefreshRows .refresh-status-badge[data-kind="good"] { color: #065f46 !important; }
+    html[data-theme="light"] input,
+    html[data-theme="light"] select,
+    html[data-theme="light"] textarea { color: #0f172a !important; }
+
+    html[data-theme="sepia"] body {
+      background: #efe4cf;
+      color: #3f3123;
+      --text-primary: #342719;
+      --text-secondary: #523e2a;
+      --text-muted: #6b5238;
+      --control-border: #a98b64;
+    }
+    html[data-theme="sepia"] [class*="bg-slate-950"],
+    html[data-theme="sepia"] [class*="bg-slate-900"] { background-color: #f8efdf !important; }
+    html[data-theme="sepia"] [class*="bg-slate-800"] { background-color: #f3e7d2 !important; }
+    html[data-theme="sepia"] [class*="bg-slate-700"] { background-color: #e4d2b5 !important; }
+    html[data-theme="sepia"] [class*="text-white"],
+    html[data-theme="sepia"] [class*="text-slate-100"],
+    html[data-theme="sepia"] [class*="text-slate-200"] { color: #3f3123 !important; }
+    html[data-theme="sepia"] [class*="text-slate-300"] { color: #5f4b35 !important; }
+    html[data-theme="sepia"] [class*="text-slate-400"],
+    html[data-theme="sepia"] [class*="text-slate-500"] { color: #6b5238 !important; }
+    html[data-theme="sepia"] [class*="text-sky-400"] { color: #075985 !important; }
+    html[data-theme="sepia"] [class*="text-emerald-400"] { color: #047857 !important; }
+    html[data-theme="sepia"] [class*="text-indigo-300"],
+    html[data-theme="sepia"] [class*="text-indigo-400"] { color: #4338ca !important; }
+    html[data-theme="sepia"] [class*="text-teal-300"] { color: #0f766e !important; }
+    html[data-theme="sepia"] [class*="text-amber-200"],
+    html[data-theme="sepia"] [class*="text-amber-300"],
+    html[data-theme="sepia"] [class*="text-amber-400"] { color: #744210 !important; }
+    html[data-theme="sepia"] [class*="border-slate-800"],
+    html[data-theme="sepia"] [class*="border-slate-700"],
+    html[data-theme="sepia"] [class*="border-slate-600"] { border-color: #c9ae87 !important; }
+    html[data-theme="sepia"] th { background-color: #e5d3b5; color: #6e563b; }
+    html[data-theme="sepia"] th, html[data-theme="sepia"] td { border-bottom-color: #c9ae87; }
+    html[data-theme="sepia"] #portRefreshRows a { color: #075985 !important; }
+    html[data-theme="sepia"] #portRefreshRows .refresh-status-badge[data-kind="failed"] { color: #991b1b !important; }
+    html[data-theme="sepia"] #portRefreshRows .refresh-status-badge[data-kind="good"] { color: #065f46 !important; }
+    html[data-theme="sepia"] input,
+    html[data-theme="sepia"] select,
+    html[data-theme="sepia"] textarea { color: #3f3123 !important; }
+
+    html[data-theme="light"] ::-webkit-scrollbar-track { background: #e2e8f0; }
+    html[data-theme="sepia"] ::-webkit-scrollbar-track { background: #e5d3b5; }
+    html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #94a3b8; }
+    html[data-theme="sepia"] ::-webkit-scrollbar-thumb { background: #a98b64; }
+    html[data-theme="dark"] [class*="text-slate-400"],
+    html[data-theme="dark"] [class*="text-slate-500"] { color: #a8b3c4 !important; }
+    html[data-theme="light"] .operational-filter-button,
+    html[data-theme="sepia"] .operational-filter-button {
+      background: rgba(255, 255, 255, 0.72);
+    }
+    html[data-theme="light"] .operational-filter-button[aria-pressed="true"],
+    html[data-theme="sepia"] .operational-filter-button[aria-pressed="true"] {
+      background: #075985;
+      color: #ffffff;
+    }
+    html[data-theme="light"] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"],
+    html[data-theme="sepia"] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] {
+      background: #003671;
+      color: #ffffff;
+    }
+
+    /* NanoBerth / Ocean Operations light direction */
+    html[data-theme="light"] body {
+      background: #f3f6f8;
+      color: #182334;
+      --text-primary: #182334;
+      --text-secondary: #536171;
+      --text-muted: #5f6f80;
+      --control-border: #c8d2dc;
+    }
+    html[data-theme="light"] [class*="bg-slate-950"],
+    html[data-theme="light"] [class*="bg-slate-900"] { background-color: #ffffff !important; }
+    html[data-theme="light"] [class*="bg-slate-800"] { background-color: #f8fafb !important; }
+    html[data-theme="light"] [class*="bg-slate-700"] { background-color: #e9eef2 !important; }
+    html[data-theme="light"] [class*="border-slate-800"],
+    html[data-theme="light"] [class*="border-slate-700"],
+    html[data-theme="light"] [class*="border-slate-600"] { border-color: #d7dee5 !important; }
+    html[data-theme="light"] [class*="text-white"],
+    html[data-theme="light"] [class*="text-slate-100"],
+    html[data-theme="light"] [class*="text-slate-200"] { color: #182334 !important; }
+    html[data-theme="light"] [class*="text-slate-300"] { color: #415164 !important; }
+    html[data-theme="light"] [class*="text-slate-400"],
+    html[data-theme="light"] [class*="text-slate-500"] { color: #5f6f80 !important; }
+    html[data-theme="light"] [class*="text-sky-400"] { color: #263a73 !important; }
+    html[data-theme="light"] [class*="text-indigo-300"],
+    html[data-theme="light"] [class*="text-indigo-400"] { color: #263a73 !important; }
+    html[data-theme="light"] [class*="text-emerald-400"],
+    html[data-theme="light"] [class*="text-teal-300"] { color: #087f68 !important; }
+    html[data-theme="light"] [class*="text-amber-200"],
+    html[data-theme="light"] [class*="text-amber-300"],
+    html[data-theme="light"] [class*="text-amber-400"] { color: #b64f1f !important; }
+    html[data-theme="light"] [class~="bg-sky-600"],
+    html[data-theme="light"] [class~="bg-sky-500"] { background-color: #263a73 !important; color: #ffffff !important; }
+    html[data-theme="light"] [class~="bg-emerald-600"],
+    html[data-theme="light"] [class~="bg-emerald-500"] { background-color: #087f68 !important; color: #ffffff !important; }
+    html[data-theme="light"] header { box-shadow: 0 1px 0 rgba(38, 58, 115, 0.08); }
+    html[data-theme="light"] main > section,
+    html[data-theme="light"] #tab-dashboard > div,
+    html[data-theme="light"] .rounded-xl,
+    html[data-theme="light"] .rounded-lg {
+      box-shadow: 0 2px 8px rgba(24, 35, 52, 0.045);
+    }
+    html[data-theme="light"] th {
+      background-color: #edf1f5;
+      color: #415164;
+      border-bottom-color: #c8d2dc;
+    }
+    html[data-theme="light"] th,
+    html[data-theme="light"] td { border-bottom-color: #d7dee5; }
+    html[data-theme="light"] input,
+    html[data-theme="light"] select,
+    html[data-theme="light"] textarea {
+      color: #182334 !important;
+      background-color: #ffffff !important;
+      border-color: #c8d2dc !important;
+    }
+    html[data-theme="light"] .operational-filter-button {
+      background: #ffffff;
+      border-color: #c8d2dc;
+      color: #182334;
+    }
+    html[data-theme="light"] .operational-filter-button:hover {
+      border-color: #263a73;
+      color: #263a73;
+    }
+    html[data-theme="light"] .operational-filter-button:focus-visible {
+      outline-color: rgba(38, 58, 115, 0.35);
+    }
+    html[data-theme="light"] .operational-filter-button[aria-pressed="true"] {
+      background: #263a73;
+      border-color: #263a73;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(38, 58, 115, 0.2);
+    }
+    /* Howe Robinson palette applied to NanoBerth components in every mode. */
+    html[data-theme] {
+      --brand-navy: #003671;
+      --brand-red: #DB2F34;
+      --brand-red-hover: #B9232B;
+    }
+    html[data-theme="light"] body {
+      background: #f2f6fa;
+      color: #102b4a;
+      --text-primary: #102b4a;
+      --text-secondary: #38516e;
+      --text-muted: #52677f;
+      --control-border: #cbd9e7;
+      --brand-ink: #003671;
+      --brand-alert: #b9232b;
+      --brand-tint: #e9f1f9;
+      --brand-red-tint: #fff0f0;
+      --brand-blue-accent: #003671;
+    }
+    html[data-theme="sepia"] body {
+      background: #f6f2eb;
+      color: #102b4a;
+      --text-primary: #102b4a;
+      --text-secondary: #405670;
+      --text-muted: #586b80;
+      --control-border: #d2d5d6;
+      --brand-ink: #003671;
+      --brand-alert: #b9232b;
+      --brand-tint: #e9eff4;
+      --brand-red-tint: #fbecea;
+      --brand-blue-accent: #003671;
+    }
+    html[data-theme="dark"] body {
+      background: #07182f;
+      color: #f1f6fb;
+      --text-primary: #f1f6fb;
+      --text-secondary: #c8d8e9;
+      --text-muted: #aabed2;
+      --control-border: #527394;
+      --brand-ink: #c8e0fa;
+      --brand-alert: #ff9396;
+      --brand-tint: #173b63;
+      --brand-red-tint: #452430;
+      --brand-blue-accent: #4C95DD;
+    }
+    html[data-theme="dark"] [class*="bg-slate-950"] { background-color: #081d39 !important; }
+    html[data-theme="dark"] [class*="bg-slate-900"] { background-color: #102b4a !important; }
+    html[data-theme="dark"] [class*="bg-slate-800"] { background-color: #1a3a60 !important; }
+    html[data-theme="dark"] [class*="border-slate-800"],
+    html[data-theme="dark"] [class*="border-slate-700"] { border-color: #365779 !important; }
+    html[data-theme="light"] [class*="bg-slate-800"] { background-color: #f1f5f9 !important; }
+    html[data-theme="sepia"] [class*="bg-slate-950"],
+    html[data-theme="sepia"] [class*="bg-slate-900"] { background-color: #fffdf8 !important; }
+    html[data-theme="sepia"] [class*="bg-slate-800"] { background-color: #f0eee9 !important; }
+    html[data-theme="light"] [class*="border-slate-800"],
+    html[data-theme="light"] [class*="border-slate-700"],
+    html[data-theme="sepia"] [class*="border-slate-800"],
+    html[data-theme="sepia"] [class*="border-slate-700"] { border-color: var(--control-border) !important; }
+    html[data-theme] :is([class*="text-sky-"], [class*="text-indigo-"], [class*="text-emerald-"], [class*="text-teal-"], [class*="text-violet-"]) {
+      color: var(--brand-ink) !important;
+    }
+    html[data-theme] :is([class*="text-amber-"], [class*="text-red-"]) { color: var(--brand-alert) !important; }
+    html[data-theme] :is([class*="bg-sky-500/"], [class*="bg-indigo-500/"], [class*="bg-emerald-500/"], [class*="bg-teal-500/"], [class*="bg-violet-500/"]) {
+      background-color: var(--brand-tint) !important;
+    }
+    html[data-theme] :is([class*="bg-amber-500/"], [class*="bg-red-500/"]) { background-color: var(--brand-red-tint) !important; }
+    html[data-theme] :is([class~="bg-sky-400"], [class~="bg-indigo-400"], [class~="bg-emerald-400"], [class~="bg-sky-500"], [class~="bg-indigo-500"], [class~="bg-indigo-600"], [class~="bg-teal-500"]) {
+      background-color: var(--brand-blue-accent) !important;
+    }
+    html[data-theme] :is([class~="bg-amber-400"], [class~="bg-amber-500"], [class~="bg-red-500"]) {
+      background-color: var(--brand-red) !important;
+    }
+    html[data-theme] :is([class*="border-sky-"], [class*="border-indigo-"], [class*="border-emerald-"]) { border-color: var(--brand-navy) !important; }
+    html[data-theme] :is([class*="border-amber-"], [class*="border-red-"]) { border-color: var(--brand-red) !important; }
+    html[data-theme] :is([class~="bg-sky-600"], [class~="bg-sky-700"], [class~="bg-indigo-700"]) {
+      background-color: var(--brand-navy) !important;
+      color: #fff !important;
+    }
+    html[data-theme] :is([class~="bg-emerald-600"], [class~="bg-emerald-500"]) {
+      background-color: var(--brand-red) !important;
+      color: #fff !important;
+    }
+    html[data-theme] :is([class~="bg-emerald-600"], [class~="bg-emerald-500"]):hover { background-color: var(--brand-red-hover) !important; }
+    html[data-theme] :is([class~="bg-sky-600"], [class~="bg-sky-700"], [class~="bg-indigo-700"]):hover { background-color: #082a53 !important; }
+    html[data-theme] header[class*="bg-slate-900"] {
+      background: var(--brand-navy) !important;
+      border-bottom: 3px solid var(--brand-red) !important;
+      box-shadow: 0 2px 12px rgba(0, 28, 66, .18);
+    }
+    html[data-theme] header .nanoberth-brand-mark { border: 1px solid #9bb8d8; border-radius: .7rem; }
+    html[data-theme] header .nanoberth-wordmark,
+    html[data-theme] header .nanoberth-wordmark + span,
+    html[data-theme] header p[class*="text-slate-400"] { color: #d8e7f6 !important; }
+    html[data-theme] header .nav-tab-btn { color: #d8e7f6 !important; }
+    html[data-theme] header .nav-tab-btn.border-sky-500 {
+      color: #fff !important;
+      border-bottom-color: var(--brand-red) !important;
+    }
+    html[data-theme] header .nav-tab-btn:hover { color: #fff !important; }
+    html[data-theme] header [class*="bg-slate-800"] { background: #fff !important; color: var(--brand-navy) !important; }
+    html[data-theme] header #btnFetchNow { background: #1c5794 !important; border: 1px solid #9bb8d8; color: #fff !important; }
+    html[data-theme] header #btnFetchNow:hover { background: #276bab !important; }
+    html[data-theme] header [class*="bg-slate-800"] [class*="text-slate-400"] { color: #445d78 !important; }
+    html[data-theme] header #istClockDisplay { color: var(--brand-navy) !important; }
+    html[data-theme] header #countdownDisplay { color: var(--brand-red-hover) !important; }
+    html[data-theme] header .pulse-dot { background: #fff !important; }
+    html[data-theme] header .bg-emerald-500\/15 { background: rgba(255,255,255,.14) !important; border-color: rgba(255,255,255,.42) !important; color: #fff !important; }
+    html[data-theme] .operational-filter-button:hover { border-color: var(--brand-red); color: var(--brand-ink); }
+    html[data-theme] .operational-filter-button:focus-visible,
+    html[data-theme] :is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--brand-red); outline-offset: 2px; }
+    html[data-theme] .operational-filter-button[aria-pressed="true"] {
+      background: var(--brand-navy) !important;
+      border-color: var(--brand-navy) !important;
+      color: #fff !important;
+      box-shadow: inset 4px 0 0 var(--brand-red);
+    }
+    html[data-theme] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] { border-color: var(--brand-red) !important; }
+    html[data-theme] th { color: var(--brand-ink) !important; }
+    html[data-theme="light"] th,
+    html[data-theme="sepia"] th { background: var(--brand-tint) !important; }
+    html[data-theme="dark"] th { background: #0b2c52 !important; }
+    html[data-theme] #toastBox { border-color: var(--brand-red) !important; }
+    html[data-theme] #toastBox > span:first-child { background: var(--brand-red) !important; }
+    html[data-theme] #portRefreshRows a { color: var(--brand-ink) !important; }
+    html[data-theme] ::selection { background: var(--brand-red); color: #fff; }
+    /* Harbour Classic: the selected light palette, scoped away from dark and sepia. */
+    html[data-theme="light"] body {
+      background: #f3f7fb;
+      color: #102b4a;
+      --text-primary: #102b4a;
+      --text-secondary: #38516e;
+      --text-muted: #52677e;
+      --control-border: #c9d7e5;
+      --brand-ink: #003671;
+      --brand-alert: #b42733;
+      --brand-tint: #e9f2fa;
+      --brand-red-tint: #fff0f1;
+      --brand-blue-accent: #1679a7;
+    }
+    html[data-theme="light"] [class*="bg-slate-800"] { background-color: #f7fafc !important; }
+    html[data-theme="light"] [class*="bg-slate-700"] { background-color: #e9f2fa !important; }
+    html[data-theme="light"] [class*="border-slate-800"],
+    html[data-theme="light"] [class*="border-slate-700"],
+    html[data-theme="light"] [class*="border-slate-600"] { border-color: #c9d7e5 !important; }
+    html[data-theme="light"] [class*="text-white"],
+    html[data-theme="light"] [class*="text-slate-100"],
+    html[data-theme="light"] [class*="text-slate-200"] { color: #102b4a !important; }
+    html[data-theme="light"] [class*="text-slate-300"] { color: #38516e !important; }
+    html[data-theme="light"] [class*="text-slate-400"],
+    html[data-theme="light"] [class*="text-slate-500"] { color: #52677e !important; }
+    html[data-theme="light"] header[class*="bg-slate-900"] { background: #003671 !important; }
+    html[data-theme="light"] header .nanoberth-brand-mark {
+      background: #fff;
+      border: 3px solid #fff;
+      border-radius: .75rem;
+      box-shadow: 0 2px 8px rgba(0, 28, 66, .17);
+    }
+    html[data-theme="light"] header .nanoberth-wordmark,
+    html[data-theme="light"] header .nav-tab-btn.border-sky-500 { color: #fff !important; }
+    html[data-theme="light"] header .bg-emerald-500\/15,
+    html[data-theme="light"] header .bg-emerald-500\/15 span { color: #fff !important; }
+    html[data-theme="light"] header #btnFetchNow {
+      background: #fff !important;
+      border: 1px solid #fff;
+      color: #003671 !important;
+      box-shadow: none;
+    }
+    html[data-theme="light"] header #btnFetchNow:hover { background: #e9f2fa !important; }
+    html[data-theme="light"] header #btnDownloadCsvFiltered { background: #db2f34 !important; color: #fff !important; }
+    html[data-theme="light"] header #btnDownloadCsvFiltered:hover { background: #b9232b !important; }
+    html[data-theme="light"] header #btnDownloadCsvFiltered span,
+    html[data-theme="light"] header #btnDownloadCsvFiltered svg { color: #fff !important; }
+    html[data-theme="light"] main > section:first-child > div {
+      background: #fff !important;
+      border-color: #c9d7e5 !important;
+      border-left: 4px solid #003671 !important;
+      box-shadow: 0 2px 8px rgba(0, 40, 80, .05);
+    }
+    html[data-theme="light"] main > section:first-child > div:first-child { border-left-color: #db2f34 !important; }
+    html[data-theme="light"] main > section:first-child > div:nth-child(3) { border-left-color: #1679a7 !important; }
+    html[data-theme="light"] .operational-filter-button {
+      background: #fff;
+      color: #102b4a;
+      border-color: #c9d7e5;
+    }
+    html[data-theme="light"] .operational-filter-button:hover { border-color: #db2f34; color: #003671; }
+    html[data-theme="light"] .operational-filter-button[aria-pressed="true"] {
+      background: #db2f34 !important;
+      border-color: #db2f34 !important;
+      color: #fff !important;
+      box-shadow: none;
+    }
+    html[data-theme="light"] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] {
+      background: #003671 !important;
+      border-color: #db2f34 !important;
+      box-shadow: inset 4px 0 0 #db2f34;
+    }
+    html[data-theme="light"] th { background: #e9f2fa !important; color: #38516e !important; }
+    html[data-theme="light"] th,
+    html[data-theme="light"] td { border-bottom-color: #c9d7e5; }
+    html[data-theme="light"] :is(input, select, textarea) {
+      background-color: #fff !important;
+      color: #102b4a !important;
+      border-color: #c9d7e5 !important;
+    }
+    html[data-theme="light"] :is(input, select, textarea)::placeholder { color: #52677e; opacity: 1; }
+    html[data-theme="light"] #opsBrowse { background: #003671 !important; color: #fff !important; }
+    html[data-theme="light"] #opsBrowse:hover { background: #14518e !important; }
+    html[data-theme="light"] #opsExport { color: #003671 !important; }
+    html[data-theme="light"] #opsExport:disabled { opacity: .45; }
+    html[data-theme="light"] [data-ops-action="toggle"] { color: #003671 !important; }
+    html[data-theme="light"] [data-ops-action="remove"],
+    html[data-theme="light"] [data-ops-action="toggle"]:is(:hover, :focus-visible) { color: #b42733 !important; }
+    /* Slate & Indigo: a second complete light theme. */
+    html[data-theme="slate-indigo"] body {
+      background: #f4f6fa;
+      color: #202d40;
+      --text-primary: #202d40;
+      --text-secondary: #46566c;
+      --text-muted: #647084;
+      --control-border: #cfd7e3;
+      --brand-navy: #273243;
+      --brand-red: #4e57a6;
+      --brand-red-hover: #3b458e;
+      --brand-ink: #3b458e;
+      --brand-alert: #963c55;
+      --brand-tint: #e8ebf7;
+      --brand-red-tint: #f8eaf0;
+      --brand-blue-accent: #4e57a6;
+    }
+    html[data-theme="slate-indigo"] [class*="bg-slate-950"],
+    html[data-theme="slate-indigo"] [class*="bg-slate-900"] { background-color: #fff !important; }
+    html[data-theme="slate-indigo"] [class*="bg-slate-800"] { background-color: #f8f9fc !important; }
+    html[data-theme="slate-indigo"] [class*="bg-slate-700"] { background-color: #e8ebf7 !important; }
+    html[data-theme="slate-indigo"] [class*="border-slate-800"],
+    html[data-theme="slate-indigo"] [class*="border-slate-700"],
+    html[data-theme="slate-indigo"] [class*="border-slate-600"] { border-color: #cfd7e3 !important; }
+    html[data-theme="slate-indigo"] [class*="text-white"],
+    html[data-theme="slate-indigo"] [class*="text-slate-100"],
+    html[data-theme="slate-indigo"] [class*="text-slate-200"] { color: #202d40 !important; }
+    html[data-theme="slate-indigo"] [class*="text-slate-300"] { color: #46566c !important; }
+    html[data-theme="slate-indigo"] [class*="text-slate-400"],
+    html[data-theme="slate-indigo"] [class*="text-slate-500"] { color: #647084 !important; }
+    html[data-theme="slate-indigo"] :is([class~="bg-sky-600"], [class~="bg-sky-700"], [class~="bg-indigo-700"], [class~="bg-emerald-600"], [class~="bg-emerald-500"]) { color: #fff !important; }
+    html[data-theme="slate-indigo"] header[class*="bg-slate-900"] {
+      background: #273243 !important;
+      border-bottom-color: #4e57a6 !important;
+    }
+    html[data-theme="slate-indigo"] header .nanoberth-brand-mark {
+      background: #fff;
+      border: 3px solid #fff;
+      border-radius: .75rem;
+    }
+    html[data-theme="slate-indigo"] header .nanoberth-wordmark,
+    html[data-theme="slate-indigo"] header .nav-tab-btn.border-sky-500 { color: #fff !important; }
+    html[data-theme="slate-indigo"] header .bg-emerald-500\/15,
+    html[data-theme="slate-indigo"] header .bg-emerald-500\/15 span { color: #fff !important; }
+    html[data-theme="slate-indigo"] header #btnFetchNow {
+      background: #fff !important;
+      border: 1px solid #fff;
+      color: #273243 !important;
+      box-shadow: none;
+    }
+    html[data-theme="slate-indigo"] header #btnFetchNow:hover { background: #e8ebf7 !important; }
+    html[data-theme="slate-indigo"] header #btnDownloadCsvFiltered { background: #4e57a6 !important; color: #fff !important; }
+    html[data-theme="slate-indigo"] header #btnDownloadCsvFiltered:hover { background: #3b458e !important; }
+    html[data-theme="slate-indigo"] header #btnDownloadCsvFiltered :is(span, svg) { color: #fff !important; }
+    html[data-theme="slate-indigo"] main > section:first-child > div {
+      background: #fff !important;
+      border-color: #cfd7e3 !important;
+      border-left: 4px solid #4e57a6 !important;
+      box-shadow: 0 2px 8px rgba(25, 35, 60, .05);
+    }
+    html[data-theme="slate-indigo"] main > section:first-child > div:nth-child(2),
+    html[data-theme="slate-indigo"] main > section:first-child > div:nth-child(4) { border-left-color: #208e7d !important; }
+    html[data-theme="slate-indigo"] .operational-filter-button {
+      background: #fff;
+      color: #202d40;
+      border-color: #cfd7e3;
+    }
+    html[data-theme="slate-indigo"] .operational-filter-button:hover { border-color: #4e57a6; color: #3b458e; }
+    html[data-theme="slate-indigo"] .operational-filter-button[aria-pressed="true"] {
+      background: #4e57a6 !important;
+      border-color: #4e57a6 !important;
+      color: #fff !important;
+      box-shadow: none;
+    }
+    html[data-theme="slate-indigo"] .operational-filter-button[data-op-filter="waiting"] {
+      border-color: #ab5268;
+      box-shadow: inset 4px 0 0 #ab5268;
+    }
+    html[data-theme="slate-indigo"] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] {
+      background: #273243 !important;
+      border-color: #ab5268 !important;
+      box-shadow: inset 4px 0 0 #ab5268;
+    }
+    html[data-theme="slate-indigo"] th { background: #e8ebf7 !important; color: #46566c !important; }
+    html[data-theme="slate-indigo"] th,
+    html[data-theme="slate-indigo"] td { border-bottom-color: #cfd7e3; }
+    html[data-theme="slate-indigo"] :is(input, select, textarea) {
+      background-color: #fff !important;
+      color: #202d40 !important;
+      border-color: #cfd7e3 !important;
+    }
+    html[data-theme="slate-indigo"] :is(input, select, textarea)::placeholder { color: #647084; opacity: 1; }
+    html[data-theme="slate-indigo"] #opsBrowse { background: #4e57a6 !important; color: #fff !important; }
+    html[data-theme="slate-indigo"] #opsBrowse:hover { background: #3b458e !important; }
+    html[data-theme="slate-indigo"] #opsExport { color: #3b458e !important; }
+    html[data-theme="slate-indigo"] #opsExport:disabled { opacity: .45; }
+    html[data-theme="slate-indigo"] [data-ops-action="toggle"] { color: #3b458e !important; border-color: #4e57a6 !important; }
+    html[data-theme="slate-indigo"] [data-ops-action="remove"] { color: #963c55 !important; border-color: #ab5268 !important; }
+    html[data-theme="slate-indigo"] [data-ops-action="remove"]:hover { background: #f8eaf0 !important; }
+    html[data-theme="slate-indigo"] :is([class*="border-amber-"], [class*="border-red-"]) { border-color: #ab5268 !important; }
+    html[data-theme="slate-indigo"] ::-webkit-scrollbar-track { background: #e8ebf7; }
+    html[data-theme="slate-indigo"] ::-webkit-scrollbar-thumb { background: #a5afc1; }
+    .nanoberth-brand-mark {
+      width: 2.75rem;
+      height: 2.75rem;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 5px 8px rgba(38, 58, 115, 0.16));
+    }
+    .nanoberth-wordmark { letter-spacing: -0.035em; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff !important; color: #111827 !important; print-color-adjust: exact; }
+      body > header, body > nav, main > section, #tab-dashboard, #tab-ops, #tab-summary, #tab-sync, #tab-archive, #daInputPanel { display: none !important; }
+      main { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+      #tab-da { display: block !important; margin: 0 !important; padding: 0 !important; }
+      #tab-da > .grid { display: block !important; }
+      #tab-da .rounded-xl, #tab-da .rounded-lg { box-shadow: none !important; border-color: #cbd5e1 !important; }
+      #tab-da [class*="text-white"], #tab-da [class*="text-slate-"] { color: #111827 !important; }
+      #tab-da td, #tab-da th { color: #111827 !important; border-bottom: 1px solid #cbd5e1 !important; }
+      #tab-da tr { break-inside: avoid; }
+    }
+  </style>
+  <link rel="stylesheet" href="styles/hrp-berthing.css?v=20261202-hrp-ui2">
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+  <!-- Compact HRP Workspace Header & Tab Strip -->
+  <header class="hrp-berthing-header sticky top-0 z-30">
+    <div class="dashboard-shell py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img class="nanoberth-brand-mark" src="assets/nanoberth-mark.svg" alt="HRP Indian Port Berth Intelligence logo" width="34" height="34">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="hrp-berthing-subbrand m-0">Indian Dry Bulk Berth &amp; DA Desk</h1>
+            <button type="button" id="headerSyncPill" class="hrp-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+              <span id="headerSyncText">Auto-sync active · 21 ports</span>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 m-0 truncate">Official port authority reports, Adani hourly schedules &amp; auditable Indian port DA calculator</p>
+        </div>
+      </div>
+
+      <!-- Right Utility Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="themeSelect" aria-label="Colour theme" class="hidden">
+          <option value="light" selected>HRP Light</option>
+        </select>
+        <div class="hrp-clock-card px-3 py-1 text-xs flex items-center gap-3">
+          <div>
+            <span class="text-slate-500 block text-[9px] font-bold uppercase tracking-wider">IST Clock</span>
+            <span id="istClockDisplay" class="font-mono font-bold text-[#003671]">--:--:-- IST</span>
+          </div>
+          <div class="h-6 w-px bg-slate-200"></div>
+          <div>
+            <span class="text-slate-500 block text-[9px] font-bold uppercase tracking-wider">Next Refresh</span>
+            <span id="countdownDisplay" class="font-mono font-bold text-[#087f68]">Checking…</span>
+          </div>
+        </div>
+
+        <button type="button" id="btnFetchNow" class="hrp-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition">
+          <svg id="syncIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Refresh Live Feeds</span>
+        </button>
+
+        <button type="button" id="btnDownloadCsvFiltered" class="hrp-btn-export inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+          </svg>
+          <span>Export CSV (<span id="csvCountBadge">0</span>)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="dashboard-shell hrp-tab-strip flex items-center overflow-x-auto" role="tablist" aria-label="Dashboard sections">
+      <button type="button" data-tab="tab-dashboard" class="nav-tab-btn is-active transition whitespace-nowrap">
+        Berth Line-Up &amp; Analytics
+      </button>
+      <button type="button" data-tab="tab-ops" class="nav-tab-btn transition whitespace-nowrap">
+        Ops <span id="opsNavCount" class="ml-1 px-1.5 py-0.5">0</span>
+      </button>
+      <button type="button" data-tab="tab-da" class="nav-tab-btn transition whitespace-nowrap">
+        Port DA / PDA
+      </button>
+      <button type="button" data-tab="tab-ports" class="nav-tab-btn transition whitespace-nowrap">
+        Ports &amp; Official Portals (21)
+      </button>
+      <button type="button" data-tab="tab-archive" class="nav-tab-btn transition whitespace-nowrap">
+        Berthing Archive
+      </button>
+      <button type="button" data-tab="tab-scheduler" class="nav-tab-btn transition whitespace-nowrap">
+        Sync &amp; Source Health
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="dashboard-shell flex-1 py-4 space-y-4">
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="hrp-kpi-card">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Filtered Dry Bulk Vessels</span>
+          <span class="hrp-kpi-tag px-1.5 py-0.5">Active Feed</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotalVessels" class="text-2xl font-bold font-mono text-[#1c294a]">0</span>
+          <span id="kpiWorkingSub" class="text-xs text-[#087f68] font-semibold">0 Working at Berth</span>
+        </div>
+        <p class="mt-1 text-[11px] text-slate-500">Across 21 major &amp; non-major Indian dry bulk ports</p>
+      </div>
+
+      <div class="hrp-kpi-card">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Total Cargo Volume</span>
+          <span class="hrp-kpi-tag px-1.5 py-0.5">Metric Tonnes</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotalTonnage" class="text-2xl font-bold font-mono text-[#1c294a]">0</span>
+          <span class="text-xs text-slate-500 font-semibold">MT</span>
+        </div>
+        <p id="kpiBalanceSub" class="mt-1 text-[11px] text-slate-500">Balance to discharge/load: 0 MT</p>
+      </div>
+
+      <div class="hrp-kpi-card">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Coal (Thermal &amp; Coking)</span>
+          <span class="hrp-kpi-tag px-1.5 py-0.5">Top Cargo</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiCoalTonnage" class="text-2xl font-bold font-mono text-[#1c294a]">0</span>
+          <span class="text-xs text-slate-500 font-semibold">MT</span>
+        </div>
+        <p id="kpiCoalVesselsSub" class="mt-1 text-[11px] text-slate-500">0 coal vessels berthed or scheduled</p>
+      </div>
+
+      <div class="hrp-kpi-card">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wide text-slate-500">All Other Dry Bulk</span>
+          <span class="hrp-kpi-tag px-1.5 py-0.5">Non-Coal</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiOtherBulkTonnage" class="text-2xl font-bold font-mono text-[#1c294a]">0</span>
+          <span class="text-xs text-slate-500 font-semibold">MT</span>
+        </div>
+        <p id="kpiOtherVesselsSub" class="mt-1 text-[11px] text-slate-500">Iron ore, fertilizers, limestone &amp; petcoke</p>
+      </div>
+    </section>
+
+    <!-- TAB 1: MAIN DASHBOARD (PORT PULSE, FILTERS, TABLE, CHARTS) -->
+    <div id="tab-dashboard" class="tab-panel space-y-4">
+
+      <!-- Option B: Interactive 21-Port Pulse Ribbon -->
+      <section class="hrp-card p-3 space-y-2" aria-label="Port coverage quick selector">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#003671]">21-Port Coverage Pulse</span>
+            <span class="text-[11px] text-slate-500">Click any port pill to filter line-up · dot shows source freshness</span>
+          </div>
+          <button type="button" id="btnOpenPortsTab" class="hrp-btn-secondary px-2.5 py-1 text-[11px]">All Ports &amp; Portals →</button>
+        </div>
+        <div id="portPulseRibbon" class="hrp-port-ribbon" role="group" aria-label="Filter by port"></div>
+      </section>
+
+      <!-- Filter Bar -->
+      <section class="hrp-card hrp-accent-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Filter Vessel Berth Line-Up</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCopyCsv" class="px-2.5 py-1 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Copy Filtered CSV
+            </button>
+            <button type="button" id="btnDownloadAllCsv" class="px-2.5 py-1 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+              Export Full Dataset CSV
+            </button>
+            <button type="button" id="btnResetFilters" class="px-2.5 py-1 rounded text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition">
+              Reset Filters
+            </button>
+          </div>
+        </div>
+
+        <div id="feedStatusBanner" class="rounded-lg border border-slate-700 bg-slate-950/65 px-3 py-2 text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2" role="status">
+          <span id="feedStatusText">Loading generated port feed…</span>
+          <a id="feedSourceLink" href="https://paradipport.gov.in/traffic/" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-400 hover:text-sky-300">Official Paradip source ↗</a>
+        </div>
+
+        <div class="rounded-xl border border-slate-700/80 bg-slate-950/45 p-3">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-[0.13em] text-slate-300">Operational Line-Up</div>
+              <div id="scheduleReferenceLabel" class="mt-0.5 text-[11px] text-slate-400">Schedule date loading…</div>
+            </div>
+            <div id="operationalFilterGroup" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2" role="group" aria-label="Operational line-up filters">
+              <button type="button" class="operational-filter-button" data-op-filter="all" aria-pressed="true">
+                <span>Active vessels</span><span class="operational-filter-count" data-op-count="all">0</span>
+              </button>
+              <button type="button" class="operational-filter-button" data-op-filter="today" aria-pressed="false">
+                <span>Berthing Today</span><span class="operational-filter-count" data-op-count="today">0</span>
+              </button>
+              <button type="button" class="operational-filter-button" data-op-filter="tomorrow" aria-pressed="false">
+                <span>Berthing Tomorrow</span><span class="operational-filter-count" data-op-count="tomorrow">0</span>
+              </button>
+              <button type="button" class="operational-filter-button" data-op-filter="next" aria-pressed="false">
+                <span>Next Lined Up</span><span class="operational-filter-count" data-op-count="next">0</span>
+              </button>
+              <button type="button" class="operational-filter-button" data-op-filter="waiting" aria-pressed="false">
+                <span>Waiting at Anchorage</span><span class="operational-filter-count" data-op-count="waiting">0</span>
+              </button>
+              <button type="button" class="operational-filter-button" data-op-filter="sailed" aria-pressed="false">
+                <span>Sailed — Last 3 Days</span><span class="operational-filter-count" data-op-count="sailed">0</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div>
+            <label for="searchInput" class="block text-[11px] text-slate-400 mb-1">Vessel / Berth / Shipper</label>
+            <input id="searchInput" type="text" placeholder="e.g. GIORGAKIS, CB-1, TATA..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div>
+            <label for="filterPort" class="block text-[11px] text-slate-400 mb-1">Port</label>
+            <select id="filterPort" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="ALL">All Indian Ports (21 Line-Up Sources)</option>
+              <option value="Paradip Port">Paradip Port (Odisha)</option>
+              <option value="Mundra Port">Mundra Port (Gujarat)</option>
+              <option value="Krishnapatnam Port">Krishnapatnam Port (Andhra Pradesh)</option>
+              <option value="Dhamra Port">Dhamra Port (Odisha)</option>
+              <option value="Deendayal Port (Kandla / Tuna)">Deendayal Port - Kandla / Tuna (Gujarat)</option>
+              <option value="Hazira Port">Hazira Port (Gujarat)</option>
+              <option value="Dahej Port">Dahej Port (Gujarat)</option>
+              <option value="Haldia Port (SMPK)">Haldia Port - SMPK (West Bengal)</option>
+              <option value="Mormugao Port">Mormugao Port (Goa)</option>
+              <option value="Kamarajar Port (Ennore)">Kamarajar Port - Ennore (Tamil Nadu)</option>
+              <option value="Chennai Port">Chennai Port (Tamil Nadu)</option>
+              <option value="Gangavaram Port">Gangavaram Port (Andhra Pradesh)</option>
+              <option value="Kakinada Port">Kakinada Port (Andhra Pradesh)</option>
+              <option value="Karaikal Port">Karaikal Port (Puducherry)</option>
+              <option value="Pipavav Port">Pipavav Port (Gujarat)</option>
+              <option value="JSW Dharamtar Port">JSW Dharamtar Port (Maharashtra)</option>
+              <option value="New Mangalore Port">New Mangalore Port (Karnataka)</option>
+              <option value="Visakhapatnam Port">Visakhapatnam Port (Andhra Pradesh)</option>
+              <option value="V.O. Chidambaranar Port (Tuticorin)">V.O. Chidambaranar Port - Tuticorin (Tamil Nadu)</option>
+              <option value="Mumbai Port">Mumbai Port (Maharashtra)</option>
+              <option value="Gopalpur Port">Gopalpur Port (Odisha)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterCoast" class="block text-[11px] text-slate-400 mb-1">Coastline</label>
+            <select id="filterCoast" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="ALL">All Coasts (East &amp; West)</option>
+              <option value="East Coast">East Coast Ports</option>
+              <option value="West Coast">West Coast Ports</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterCommodity" class="block text-[11px] text-slate-400 mb-1">Cargo Type</label>
+            <select id="filterCommodity" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="ALL">All Dry Bulk Commodities</option>
+              <option value="Thermal / Steam Coal">Thermal &amp; Steam Coal</option>
+              <option value="Coking / PCI Coal">Coking &amp; PCI Coal</option>
+              <option value="Iron Ore & Pellets">Iron Ore &amp; Pellets</option>
+              <option value="Fertilizers & Agri Bulk">Fertilizers (Urea/Rock Phos/DAP) &amp; Agri</option>
+              <option value="Limestone, Petcoke & Minerals">Limestone, Petcoke &amp; Minerals</option>
+              <option value="Other Port Traffic">Other Port Traffic (Liquid / Container / Steel)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterStatus" class="block text-[11px] text-slate-400 mb-1">Berthing Status</label>
+            <select id="filterStatus" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="ALL">All Active Statuses</option>
+              <option value="Working at Berth">Working at Berth</option>
+              <option value="Scheduled Berthing Today">Scheduled Berthing Today</option>
+              <option value="Waiting at Anchorage">Waiting at Anchorage</option>
+              <option value="Expected Vessel">Expected Vessel</option>
+              <option value="Sailed">Sailed — Last 3 Days</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterOperation" class="block text-[11px] text-slate-400 mb-1">Operation Type</label>
+            <select id="filterOperation" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="ALL">All Operations (Load &amp; Discharge)</option>
+              <option value="Loading">Loading (Export / Coastal)</option>
+              <option value="Discharge">Discharge (Import)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vessel Berth Table -->
+      <section class="hrp-card hrp-accent-card overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Daily Vessel Berth Line-Up</h3>
+            <p class="text-xs text-slate-400">Showing <span id="tableShowingCount" class="font-semibold text-sky-400">78</span> official-source vessel positions — click any source link to inspect the port filing</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400">Sort by:</span>
+            <select id="sortSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="quantity_desc">Cargo Tonnage (High → Low)</option>
+              <option value="port_asc">Port Name (A → Z)</option>
+              <option value="berthing_desc">Berthing Date (Newest First)</option>
+              <option value="draft_desc">Draft (Deepest First)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Port &amp; Berth</th>
+                <th class="py-2.5 px-3">Vessel Name</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Cargo / Purpose</th>
+                <th class="py-2.5 px-3 text-right">Quantity (MT)</th>
+                <th class="py-2.5 px-3 text-right">Balance (MT)</th>
+                <th class="py-2.5 px-3">Operation</th>
+                <th class="py-2.5 px-3 text-right">Draft / LOA</th>
+                <th class="py-2.5 px-3">Shipper / Receiver &amp; Agent</th>
+                <th class="py-2.5 px-3 min-w-[190px]">Berthing / ETC</th>
+                <th class="py-2.5 px-3 min-w-[145px]">C/DA</th>
+                <th class="py-2.5 px-3">Source</th>
+                <th class="py-2.5 px-3">Ops</th>
+              </tr>
+            </thead>
+            <tbody id="vesselTableBody" class="divide-y divide-slate-800/70 text-xs">
+            </tbody>
+          </table>
+        </div>
+        <div id="tablePagination" class="px-4 py-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3" aria-label="Vessel table pagination">
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span id="pageRangeLabel">Showing 1–10 of 78</span>
+            <label for="pageSizeSelect" class="ml-2">Rows per page</label>
+            <select id="pageSizeSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+          <nav id="pageButtons" class="flex flex-wrap items-center gap-1" aria-label="Table pages"></nav>
+        </div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 gap-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div>
+              <h3 id="portChartTitle" class="text-sm font-semibold text-white">Port-Wise Vessel Counts</h3>
+              <p id="portChartDescription" class="text-xs text-slate-400">Berthing status of vessels in the filtered line-up across all 21 ports</p>
+            </div>
+          </div>
+          <div id="portChartLegend" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300 mb-2"></div>
+          <p id="portChartCoverage" class="text-xs text-slate-400 mb-2"></p>
+          <p class="text-xs text-slate-400 mb-2 sm:hidden">Swipe sideways to see all 21 ports.</p>
+          <div class="port-chart-viewport" tabindex="0" aria-label="Scroll through port-wise vessel columns">
+            <div class="port-chart-canvas-wrap">
+              <canvas id="portChart" role="img" aria-label="Stacked column chart of vessels by port and berthing status" aria-describedby="portChartCoverage portChartAccessibleSummary">Port-wise vessel count chart</canvas>
+            </div>
+          </div>
+          <p id="portChartAccessibleSummary" class="sr-only"></p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Dry Bulk Cargo Split by Commodity (MT)</h3>
+              <p class="text-xs text-slate-400">Breakdown of coal, iron ore, fertilizers, limestone &amp; petcoke</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="commodityChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick-Access Linked Indian Port Portals Strip (21 Ports) -->
+      <details class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2.5">
+        <summary class="cursor-pointer text-sm font-semibold text-sky-300">Official port portals and sources (21)</summary>
+        <section class="pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Linked Indian Port Daily Berthing Portals &amp; Line-Up Feeds (21 Ports)</h2>
+            <p class="text-[11px] text-slate-400">Click any port pill below to open its official daily vessel berthing schedule or traffic report in a new tab</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">East &amp; West Coast Coverage</span>
+        </div>
+        <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+          <a id="paradipPortalLink" href="https://paradipport.gov.in/traffic/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Paradip Port (DTR PDF) ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/mundra-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Mundra Port ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/krishnapatnam-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Krishnapatnam Port ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/dhamra-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Dhamra Port ↗</a>
+          <a href="https://www.deendayalport.gov.in/berthing-status" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Deendayal / Kandla ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/tuna-terminal/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Adani Tuna Terminal ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/hazira-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Hazira Port ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Dahej Port ↗</a>
+          <a href="https://smportkolkata.shipping.gov.in/smpk/hld/en/berth-position/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Haldia Port (SMPK) ↗</a>
+          <a href="https://mormugaoport.gov.in/business/port-operation-web" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Mormugao Port (Goa) ↗</a>
+          <a href="https://www.kamarajarport.in/vessels-in-port" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Kamarajar Port (Ennore) ↗</a>
+          <a href="https://www.chennaiport.gov.in/api/static/default/vessel_report/pos.pdf" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Chennai Port (PDF) ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/gangavaram-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Gangavaram Port ↗</a>
+          <a href="https://kakinadaseaports.in/?page_id=64" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Kakinada Port ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Karaikal Port ↗</a>
+          <a href="https://www.apmterminals.com/en/pipavav/practical-information/timetables-and-schedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">Pipavav Port ↗</a>
+          <a href="https://www.jsw.in/infrastructure" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">JSW Dharamtar Port ↗</a>
+          <a href="https://newmangaloreport.gov.in/daily-vessel-position" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-800 transition">New Mangalore Port ↗</a>
+          <a href="https://vizagport.com/Template/navigateTemplate/gnt/QmVydGhz" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 transition">Visakhapatnam Port ↗</a>
+          <a href="https://www.vocport.gov.in/operations/vessel-position" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 transition">V.O. Chidambaranar (Tuticorin) ↗</a>
+          <a href="https://mumbaiport.gov.in/showfile.php?lang=1&amp;level=2&amp;ls_id=575&amp;lid=92" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 transition">Mumbai Indira Dock ↗</a>
+          <a href="https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-slate-800 text-emerald-400 border border-slate-800 transition">Gopalpur Port ↗</a>
+        </div>
+        </section>
+      </details>
+
+    </div>
+
+    <!-- Charterparty vessel list saved in this browser. -->
+    <div id="tab-ops" class="tab-panel hidden space-y-5">
+      <section class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="p-5 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white">Ops · Charterparty Vessels</h2>
+            <p class="text-xs text-slate-400 mt-1">Add vessels from the berth line-up to track your charterparty calls together. Positions update with the latest loaded report.</p>
+            <p class="text-[11px] text-amber-300 mt-1">Saved in this browser only. Other users and devices do not see this list.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="opsBrowse" class="px-3 py-2 rounded-lg bg-[#003671] text-white text-xs font-semibold hover:bg-[#004e9c]">Browse line-up</button>
+            <button type="button" id="opsExport" class="px-3 py-2 rounded-lg border border-slate-600 text-slate-100 text-xs font-semibold hover:bg-slate-800">Export Ops CSV</button>
+          </div>
+        </div>
+        <div class="px-5 pb-4 flex flex-wrap items-center gap-3">
+          <label for="opsSearch" class="text-xs text-slate-300">Search Ops vessels</label>
+          <input id="opsSearch" type="search" placeholder="Vessel, port, cargo, agent…" class="min-w-[240px] flex-1 max-w-md bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          <span id="opsCount" class="text-xs font-semibold text-sky-300" aria-live="polite">0 vessels</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse" aria-label="Ops charterparty vessel list">
+            <thead><tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 px-3">Port &amp; Berth</th><th class="py-2.5 px-3">Vessel Name</th><th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3">Cargo / Purpose</th><th class="py-2.5 px-3 text-right">Quantity (MT)</th><th class="py-2.5 px-3 text-right">Balance (MT)</th>
+              <th class="py-2.5 px-3">Operation</th><th class="py-2.5 px-3 text-right">Draft / LOA</th><th class="py-2.5 px-3">Shipper / Receiver &amp; Agent</th>
+              <th class="py-2.5 px-3 min-w-[190px]">Berthing / ETC</th><th class="py-2.5 px-3 min-w-[145px]">C/DA</th><th class="py-2.5 px-3">Source</th><th class="py-2.5 px-3">Ops</th>
+            </tr></thead>
+            <tbody id="opsTableBody" class="divide-y divide-slate-800/70 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: AUDITABLE PORT DISBURSEMENT ACCOUNT ESTIMATOR -->
+    <div id="tab-da" class="tab-panel hidden space-y-5">
+      <section class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base font-bold text-white">Auditable Port DA / PDA Calculator</h2>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Source-backed</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1 max-w-3xl">Build an itemised vessel-call DA or optional cargo PDA. A current total is produced only where the applicable official terminal tariff has been reviewed.</p>
+            <p id="daCoverageSummary" class="text-xs text-amber-300 mt-1" aria-live="polite">Checking reviewed tariff coverage…</p>
+          </div>
+          <div class="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 max-w-xl">
+            Planning estimate only — not an agent PDA/FDA or port invoice. Verify actual timings, exchange rate, tariff revision, taxes and services before fixing or payment.
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <section id="daInputPanel" class="xl:col-span-2 bg-slate-900/90 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-white">Vessel &amp; call assumptions</h3>
+            <p class="text-[11px] text-slate-400 mt-1">All dashboard ports are selectable. Unverified, superseded or contract-only profiles are blocked rather than estimated.</p>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label for="daVesselSelect" class="block text-slate-400 mb-1">Tracked vessel or manual estimate</label>
+              <select id="daVesselSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
+            </div>
+            <div>
+              <label for="daReconcileMode" class="block text-slate-400 mb-1">Invoice reconciliation preset</label>
+              <select id="daReconcileMode" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"><option value="off">Off — current reviewed tariff</option><option value="gcb">Paradip GCB supplied PDA — US$78,680</option><option value="kict">Paradip KICT supplied PDA — US$77,634</option><option value="gang">Gangavaram supplied PDA — US$190,058</option></select>
+            </div>
+            <div>
+              <label for="daMode" class="block text-slate-400 mb-1">Estimate scope</label>
+              <select id="daMode" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"><option value="vessel">Vessel-call DA — vessel and statutory charges</option><option value="cargo">Full cargo PDA — add verified cargo/handling charges</option></select>
+            </div>
+            <div id="daVesselContext" class="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">Select a supported vessel.</div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="daPort" class="block text-slate-400 mb-1">Port</label>
+                <select id="daPort" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
+              </div>
+              <div>
+                <label for="daTerminal" class="block text-slate-400 mb-1">Terminal</label>
+                <select id="daTerminal" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
+              </div>
+              <div>
+                <label for="daEstimateDate" class="block text-slate-400 mb-1">Estimate / call date</label>
+                <input id="daEstimateDate" type="date" value="2026-11-02" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              </div>
+              <div><label for="daArrivalDate" class="block text-slate-400 mb-1">Arrival date</label><input id="daArrivalDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+              <div><label for="daBerthDate" class="block text-slate-400 mb-1">Berthing date</label><input id="daBerthDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+              <div>
+                <label for="daCallType" class="block text-slate-400 mb-1">Vessel run</label>
+                <select id="daCallType" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                  <option value="foreign">Foreign-going</option>
+                  <option value="coastal">Coastal</option>
+                </select>
+              </div>
+              <div>
+                <label for="daGt" class="block text-slate-400 mb-1">Gross tonnage (GT)</label>
+                <input id="daGt" type="number" min="1" value="45000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daNrt" class="block text-slate-400 mb-1">Net registered tonnage (NRT)</label>
+                <input id="daNrt" type="number" min="0" value="27500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daImo" class="block text-slate-400 mb-1">IMO number</label>
+                <input id="daImo" type="text" inputmode="numeric" placeholder="Optional" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div class="flex items-end"><div id="daParticularsMeta" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[11px] text-slate-300">Particulars not yet saved.</div></div>
+              <div>
+                <label for="daCargo" class="block text-slate-400 mb-1">Cargo</label>
+                <input id="daCargo" type="text" value="Coal" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label for="daQuantity" class="block text-slate-400 mb-1">Quantity (MT)</label>
+                <input id="daQuantity" type="number" min="0" value="35000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div><label for="daHandlingMethod" class="block text-slate-400 mb-1">Cargo handling method</label><select id="daHandlingMethod" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"><option value="bulk">Bulk / conventional</option><option value="mechanical">Mechanical handling</option><option value="grab">Grab discharge</option><option value="contract">Contract-specific</option></select></div>
+              <div><label for="daStorageDays" class="block text-slate-400 mb-1">Storage days</label><input id="daStorageDays" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div>
+                <label for="daDischargeRate" class="block text-slate-400 mb-1">Cargo rate (MT/day)</label>
+                <input id="daDischargeRate" type="number" min="0" value="15000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div class="flex items-end">
+                <label class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 w-full"><input id="daDeriveBerth" type="checkbox" class="accent-sky-500" /><span>Derive berth hours from cargo rate</span></label>
+              </div>
+              <div>
+                <label for="daBerthHours" class="block text-slate-400 mb-1">Berth stay (hours)</label>
+                <input id="daBerthHours" type="number" min="0" step="1" value="72" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daAnchorageHours" class="block text-slate-400 mb-1">Anchorage (hours)</label>
+                <input id="daAnchorageHours" type="number" min="0" step="1" value="24" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daUsdInr" class="block text-slate-400 mb-1">Planning USD/INR</label>
+                <input id="daUsdInr" type="number" min="1" step="0.01" value="85" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daRoeDate" class="block text-slate-400 mb-1">Exchange-rate date</label>
+                <input id="daRoeDate" type="date" value="2026-11-02" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+              </div>
+              <div><label for="daRoeSource" class="block text-slate-400 mb-1">Exchange-rate source</label><input id="daRoeSource" type="text" placeholder="Bank / port notice / manual assumption" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+              <div>
+                <label for="daAgencyFee" class="block text-slate-400 mb-1">Agency fee (USD)</label>
+                <input id="daAgencyFee" type="number" min="0" step="50" value="2500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div>
+                <label for="daMiscAllowance" class="block text-slate-400 mb-1">Other allowance (USD)</label>
+                <input id="daMiscAllowance" type="number" min="0" step="50" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" />
+              </div>
+              <div><label for="daGangwayDays" class="block text-slate-400 mb-1">Gangway days</label><input id="daGangwayDays" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daGarbageTrips" class="block text-slate-400 mb-1">Garbage trips</label><input id="daGarbageTrips" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daShifts" class="block text-slate-400 mb-1">Shifts</label><input id="daShifts" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daWarpings" class="block text-slate-400 mb-1">Warpings</label><input id="daWarpings" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daExtraTugHours" class="block text-slate-400 mb-1">Extra tug hours</label><input id="daExtraTugHours" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daFuelRate" class="block text-slate-400 mb-1">Fuel surcharge (USD/GT)</label><input id="daFuelRate" type="number" min="0" step="0.00001" placeholder="Enter dated circular rate" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daFuelNoticeDate" class="block text-slate-400 mb-1">Fuel notice effective date</label><input id="daFuelNoticeDate" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+              <div class="col-span-2"><label for="daFuelNoticeUrl" class="block text-slate-400 mb-1">Fuel notice source URL</label><input id="daFuelNoticeUrl" type="url" placeholder="Official dated circular URL" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" /></div>
+              <div><label for="daTransport" class="block text-slate-400 mb-1">Transport (USD)</label><input id="daTransport" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div><label for="daSupervisor" class="block text-slate-400 mb-1">Supervisor / attendance (USD)</label><input id="daSupervisor" type="number" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" /></div>
+              <div class="col-span-2"><label class="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2"><input id="daTaxOverride" type="checkbox" class="accent-amber-500" /><span>Override reviewed GST treatment (18% on all positive lines)</span></label></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" id="btnCalculateDa" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition">Calculate DA estimate</button>
+              <button type="button" id="btnSaveDa" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">Save in browser</button>
+              <button type="button" id="btnExportDa" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-semibold transition">Download estimate CSV</button>
+              <button type="button" id="btnPrintDa" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold transition">Print PDA</button>
+              <button type="button" id="btnSaveParticulars" class="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-semibold transition">Save reviewed particulars</button>
+              <button type="button" id="btnResetParticulars" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold transition">Reset to approximation</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="xl:col-span-3 space-y-5">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Estimated DA summary</h3>
+                <p id="daSummarySubtitle" class="text-[11px] text-slate-400 mt-1">Complete the call assumptions to calculate.</p>
+                <p id="daSensitivity" class="text-[11px] text-amber-300 mt-1"></p>
+              </div>
+              <div class="text-left sm:text-right">
+                <div id="daTotalInr" class="text-2xl font-bold font-mono text-emerald-400">₹0</div>
+                <div id="daTotalUsd" class="text-xs font-mono text-slate-400">US$0 equivalent</div>
+              </div>
+            </div>
+            <div id="daWarnings" class="hidden mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3 text-xs leading-relaxed text-amber-200"></div>
+            <div class="mt-4 grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Port / terminal</span><strong id="daPortSubtotal" class="text-sm font-mono text-white">US$0</strong>
+              </div>
+              <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Statutory</span><strong id="daStatutorySubtotal" class="text-sm font-mono text-white">US$0</strong>
+              </div>
+              <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Agency / other</span><strong id="daAgencySubtotal" class="text-sm font-mono text-white">US$0</strong>
+              </div>
+              <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Tariff profile</span>
+                <strong id="daTariffStatus" class="text-sm text-white">Not selected</strong>
+              </div>
+              <div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Saved locally</span>
+                <strong id="daSavedCount" class="text-sm font-mono text-white">0 estimates</strong>
+              </div>
+            </div>
+
+            <div class="mt-4 overflow-x-auto border border-slate-800 rounded-lg">
+              <table class="min-w-full text-xs">
+                <thead class="bg-slate-950 text-slate-400 uppercase tracking-wider text-[10px]">
+                  <tr><th class="text-left py-2.5 px-3">Charge</th><th class="text-left py-2.5 px-3">Formula / source</th><th class="text-left py-2.5 px-3">GST</th><th class="text-right py-2.5 px-3">USD</th><th class="text-right py-2.5 px-3">INR</th></tr>
+                </thead>
+                <tbody id="daBreakdownBody" class="divide-y divide-slate-800/70 text-slate-200">
+                  <tr><td colspan="5" class="py-6 px-3 text-center text-slate-500">No estimate calculated yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Tariff source &amp; coverage</h3>
+                <p id="daSourceMeta" class="text-[11px] text-slate-400 mt-1">Select a vessel to load its port profile.</p>
+              </div>
+              <a id="daSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-sky-400 hover:text-sky-300 underline hidden">Open official tariff ↗</a>
+            </div>
+            <div id="daCoverageNote" class="mt-3 text-xs text-slate-300 leading-relaxed rounded-lg bg-slate-950 border border-slate-800 px-3 py-3">Tariff data loading…</div>
+            <div id="daSourceList" class="mt-3 grid gap-2 text-[11px]"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 3: PORT-WISE SUMMARY & OFFICIAL PORTALS -->
+    <div id="tab-ports" class="tab-panel hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <h2 class="text-base font-bold text-white">Indian Dry Bulk Ports — Daily Berthing Portals &amp; Telemetry Summary</h2>
+        <p class="text-xs text-slate-400 mt-1">Direct links to official Indian Port Authority reports and vessel line-up sources used by the generated feed.</p>
+        <div id="portCardsGrid" class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </div>
+
+    <!-- Dated, read-only vessel positions retained in Supabase. -->
+    <div id="tab-archive" class="tab-panel hidden space-y-5">
+      <section class="bg-slate-900/90 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div><h2 class="text-lg font-bold text-white">Berthing status archive</h2>
+            <p id="archiveMessage" class="text-xs text-slate-400 mt-1" aria-live="polite">Loading saved positions…</p></div>
+          <button type="button" id="archiveExport" class="px-3 py-2 rounded-lg bg-sky-700 text-white text-xs font-semibold">Export selected CSV</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-5">
+          <label class="text-xs text-slate-300">Saved day (IST)<select id="archiveDate" class="mt-1 w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-2"></select></label>
+          <label class="text-xs text-slate-300">Port<select id="archivePort" class="mt-1 w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-2"><option value="ALL">All ports combined</option></select></label>
+          <label class="text-xs text-slate-300">Status<select id="archiveStatus" class="mt-1 w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-2"><option value="ALL">All statuses</option><option>Working at Berth</option><option>Waiting at Anchorage</option><option>Expected Vessel</option><option>Sailed</option></select></label>
+          <label class="text-xs text-slate-300">Vessel or cargo<input id="archiveSearch" type="search" placeholder="Search saved positions" class="mt-1 w-full bg-slate-950 border border-slate-700 text-white rounded-lg px-3 py-2"></label>
+        </div>
+        <p id="archiveCount" class="mt-4 text-sm font-semibold text-sky-300" aria-live="polite"></p>
+        <div class="mt-3 overflow-x-auto rounded-lg border border-slate-700"><table class="w-full min-w-[900px] text-xs text-slate-200" aria-label="Archived vessel positions">
+          <thead class="bg-slate-800 text-left"><tr><th class="p-2">Port</th><th class="p-2">Vessel</th><th class="p-2">Status</th><th class="p-2">Berth</th><th class="p-2">Cargo</th><th class="p-2">Source report date</th><th class="p-2">Source</th></tr></thead>
+          <tbody id="archiveRows"></tbody></table></div>
+        <div class="flex items-center justify-end gap-3 mt-3 text-xs text-slate-300"><button id="archivePrev" type="button" class="px-3 py-1.5 rounded bg-slate-800 disabled:opacity-40">Previous</button><span id="archivePage"></span><button id="archiveNext" type="button" class="px-3 py-1.5 rounded bg-slate-800 disabled:opacity-40">Next</button></div>
+      </section>
+    </div>
+
+    <!-- TAB 6: AUTO-REFRESH SCHEDULE & SOURCE HEALTH -->
+    <div id="tab-scheduler" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-1 hrp-card hrp-accent-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-[#1c294a]">Automated Multi-Layer Sync</h2>
+            <span id="schedModeBadge" class="px-2.5 py-0.5 rounded text-xs font-bold bg-[#e6f6f1] text-[#066351] border border-[#b5e3d7]">Active</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            Official port reports and Adani/V-Ocean feeds auto-refresh hourly locally and run via scheduled cloud workflows at <strong>05:47, 08:17, 11:47, 17:47 and 23:47 IST</strong> with non-destructive fallback protection.
+          </p>
+
+          <div class="space-y-3 pt-2 border-t border-slate-200 text-xs">
+            <div>
+              <label for="schedTimeInput" class="block text-slate-500 mb-1">Active refresh cadence (IST)</label>
+              <input id="schedTimeInput" type="text" value="Local hourly + Cloud Cron: 05:47, 08:17, 11:47, 17:47, 23:47 IST" disabled class="w-full px-3 py-2 font-mono text-[11px]" />
+            </div>
+
+            <div class="hidden items-center justify-between py-2">
+              <div>
+                <span class="font-medium block">Auto-Export CSV at 4:00 PM</span>
+                <span class="text-[11px] text-slate-500">Automatically trigger CSV download when daily sync runs</span>
+              </div>
+              <input id="toggleAutoCsv" type="checkbox" checked class="w-4 h-4 accent-[#003671] rounded cursor-pointer" />
+            </div>
+
+            <button type="button" id="btnSaveSchedule" class="hidden w-full py-2 px-4 rounded font-semibold transition">
+              Schedule managed automatically
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 hrp-card hrp-accent-card p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#1c294a]">Port Feed Status &amp; Refresh Check Log</h3>
+              <p id="schedLastRunSummary" class="text-xs text-slate-500">Checking backend refresh telemetry…</p>
+            </div>
+            <button type="button" id="btnTriggerManualRun" class="hrp-btn-primary px-3 py-1.5 text-xs transition">
+              Run Live Refresh Now
+            </button>
+          </div>
+          <div id="syncLogContainer" class="flex-1 bg-slate-50 border border-slate-200 rounded p-3.5 font-mono text-xs space-y-2 max-h-80 overflow-y-auto">
+          </div>
+        </div>
+      </div>
+      <section class="hrp-card hrp-accent-card p-5" aria-labelledby="portRefreshTitle">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="portRefreshTitle" class="text-base font-bold text-[#1c294a]">All Port Sources &amp; Refresh Status</h2>
+            <p class="text-xs text-slate-500 mt-1">Failed means a dated berth report is more than 36 hours old. A check issue preserves the last verified snapshot safely.</p>
+            <p id="feedBackendStatus" class="text-xs text-slate-500 mt-1" aria-live="polite">Checking data storage…</p>
+          </div>
+          <div id="portRefreshSummary" class="text-xs font-semibold text-slate-600" aria-live="polite"></div>
+        </div>
+        <div class="mt-4 overflow-x-auto rounded border border-slate-200">
+          <table class="w-full min-w-[1100px] text-xs" aria-label="Port source refresh schedule">
+            <thead><tr><th scope="col">Port</th><th scope="col">Source</th><th scope="col">Report date</th><th scope="col">Last refreshed / checked</th><th scope="col">Next scheduled check (IST)</th><th scope="col">Status</th></tr></thead>
+            <tbody id="portRefreshRows"><tr><td colspan="6" class="text-slate-500">Loading source status…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-3">Report freshness uses the date printed by the source; a recent check alone never fabricates a report date. Date-only reports age from 00:00 IST. “No automatic check” means no active line-up adapter is configured.</p>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- Option B: Slide-Over Vessel & Berth Detail Drawer -->
+  <div id="vesselDetailDrawer" class="hrp-drawer-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="drawerVesselName">
+    <div class="hrp-drawer-panel">
+      <div class="hrp-drawer-head">
+        <div>
+          <div id="drawerPortMeta" class="text-[11px] font-bold uppercase tracking-wider text-[#003671]">PORT · BERTH</div>
+          <h2 id="drawerVesselName" class="text-lg font-bold text-[#1c294a] mt-0.5">Vessel Name</h2>
+          <div id="drawerBadges" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
+        </div>
+        <button type="button" id="drawerCloseBtn" class="hrp-btn-secondary px-2.5 py-1 text-xs" aria-label="Close vessel details">✕ Close</button>
+      </div>
+      <div id="drawerBody" class="hrp-drawer-body"></div>
+      <div class="hrp-drawer-foot">
+        <div class="flex items-center gap-2">
+          <button type="button" id="drawerOpsBtn" class="hrp-btn-secondary px-3 py-1.5 text-xs">+ Track in Ops</button>
+          <a id="drawerSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hrp-btn-secondary px-3 py-1.5 text-xs no-underline inline-flex items-center gap-1">Official Report ↗</a>
+        </div>
+        <button type="button" id="drawerDaBtn" class="hrp-btn-primary px-3.5 py-1.5 text-xs">Open Full DA Calculator →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-3 text-xs flex items-center gap-2.5">
+    <span class="w-2.5 h-2.5 rounded-full bg-[#003671]"></span>
+    <span id="toastMessage">Action completed</span>
+  </div>
+
+  <script src="scripts/merge_third_party.js"></script>
+  <script src="scripts/refresh_status.js?v=20261202-hrp-ui"></script>
+  <script src="scripts/supabase_feeds.js?v=20261202-berthing-fix"></script>
+  <script src="scripts/port_archive.js?v=20261106b"></script>
+  <script src="scripts/ops_list.js?v=20261126a"></script>
+  <script src="scripts/csv_safe.js"></script>
+  <script src="scripts/app.js?v=20261208-china"></script>
+</body>
+</html>

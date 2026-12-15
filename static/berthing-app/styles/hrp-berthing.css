@@ -1,0 +1,506 @@
+/* Unified Howe Robinson Partners (HRP) Light Enterprise Workspace Styling */
+:root {
+  --hrp-blue: #003671;
+  --hrp-blue-strong: #002956;
+  --hrp-navy: #1c294a;
+  --hrp-red: #db2f34;
+  --hrp-teal: #087f68;
+  --hrp-amber: #b45309;
+  --hrp-canvas: #eef2f4;
+  --hrp-panel: #ffffff;
+  --hrp-panel-muted: #f5f8fa;
+  --hrp-line: #dfe4e8;
+  --hrp-line-strong: #c8d2dc;
+  --hrp-ink: #1b2d38;
+  --hrp-muted: #5f6f79;
+  --text-primary: #1c294a;
+  --text-secondary: #415164;
+  --text-muted: #5f6f79;
+  --control-border: #c8d2dc;
+}
+
+html,
+body {
+  background: var(--hrp-canvas) !important;
+  color: var(--hrp-ink) !important;
+  font-family: Arial, Helvetica, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Header & Navigation Bar */
+header.hrp-berthing-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--hrp-line) !important;
+  box-shadow: 0 2px 8px rgba(27, 45, 56, 0.04);
+}
+
+.hrp-berthing-subbrand {
+  color: var(--hrp-blue) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html[data-theme="light"] header .hrp-status-pill {
+  background: #edf7f4 !important;
+  color: #066351 !important;
+  border: 1px solid #bce3d9 !important;
+  border-radius: 4px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+
+html[data-theme="light"] header .hrp-status-pill .pulse-dot {
+  background: #087f68 !important;
+}
+
+.hrp-status-pill:hover {
+  background: #dff2ec !important;
+}
+
+.hrp-clock-card {
+  background: #f7f9fb !important;
+  border: 1px solid var(--hrp-line) !important;
+  border-radius: 4px !important;
+}
+
+html[data-theme="light"] header #btnFetchNow,
+html[data-theme="light"] .hrp-btn-primary {
+  background: var(--hrp-blue) !important;
+  border: 1px solid var(--hrp-blue) !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] header #btnFetchNow:hover,
+html[data-theme="light"] .hrp-btn-primary:hover {
+  background: var(--hrp-blue-strong) !important;
+}
+
+html[data-theme="light"] header #btnDownloadCsvFiltered,
+html[data-theme="light"] .hrp-btn-export {
+  background: #087f68 !important;
+  border: 1px solid #087f68 !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] header #btnDownloadCsvFiltered:hover,
+html[data-theme="light"] .hrp-btn-export:hover {
+  background: #066351 !important;
+}
+
+html[data-theme="light"] header #btnDownloadCsvFiltered span,
+html[data-theme="light"] header #btnDownloadCsvFiltered svg,
+html[data-theme="light"] header #btnFetchNow span,
+html[data-theme="light"] header #btnFetchNow svg {
+  color: #ffffff !important;
+}
+
+.hrp-btn-secondary {
+  background: #ffffff !important;
+  border: 1px solid var(--hrp-line-strong) !important;
+  color: var(--hrp-navy) !important;
+  border-radius: 4px !important;
+  font-weight: 700 !important;
+}
+
+.hrp-btn-secondary:hover {
+  background: #f2f6fa !important;
+  border-color: var(--hrp-blue) !important;
+  color: var(--hrp-blue) !important;
+}
+
+/* Tab Pills (matching .cwx-nav / .pw-filter-bar) */
+.hrp-tab-strip {
+  background: #f8fafc !important;
+  border-top: 1px solid var(--hrp-line) !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  gap: 6px !important;
+}
+
+html[data-theme] header .nav-tab-btn {
+  border-radius: 4px !important;
+  border: 1px solid transparent !important;
+  border-bottom-width: 1px !important;
+  padding: 6px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+html[data-theme] header .nav-tab-btn:hover {
+  background: #e9f0f7 !important;
+  color: var(--hrp-blue) !important;
+}
+
+html[data-theme] header .nav-tab-btn.is-active,
+html[data-theme] header .nav-tab-btn[aria-selected="true"] {
+  background: var(--hrp-blue) !important;
+  border-color: var(--hrp-blue) !important;
+  color: #ffffff !important;
+}
+
+html[data-theme] header .nav-tab-btn.is-active span,
+html[data-theme] header .nav-tab-btn[aria-selected="true"] span {
+  color: #ffffff !important;
+}
+
+html[data-theme] header .nav-tab-btn.is-active #opsNavCount,
+html[data-theme] header .nav-tab-btn[aria-selected="true"] #opsNavCount {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+
+#opsNavCount {
+  background: #dfe7ef !important;
+  color: var(--hrp-navy) !important;
+  border-radius: 3px !important;
+  font-size: 10px !important;
+}
+
+/* Crisp HRP Panels & Accent Bars */
+main section.rounded-xl,
+main .rounded-xl,
+.hrp-card {
+  background: var(--hrp-panel) !important;
+  border: 1px solid var(--hrp-line) !important;
+  border-radius: 5px !important;
+  box-shadow: 0 2px 6px rgba(27, 45, 56, 0.04) !important;
+}
+
+.hrp-accent-card {
+  border-top: 3px solid var(--hrp-blue) !important;
+}
+
+html[data-theme="light"] main > section:first-child > .hrp-kpi-card {
+  background: #ffffff !important;
+  border: 1px solid var(--hrp-line) !important;
+  border-left: 1px solid var(--hrp-line) !important;
+  border-top: 3px solid var(--hrp-blue) !important;
+  border-radius: 4px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 2px 6px rgba(27, 45, 56, 0.04) !important;
+}
+
+.hrp-kpi-tag {
+  background: #edf4fb !important;
+  color: var(--hrp-blue) !important;
+  border: 1px solid #d1e2f3 !important;
+  border-radius: 3px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* 21-Port Pulse Ribbon (Option B) */
+.hrp-port-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 8px 10px;
+  background: #f7fafc;
+  border: 1px solid var(--hrp-line);
+  border-radius: 4px;
+  overscroll-behavior-inline: contain;
+}
+
+.hrp-port-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid #cfd9e2;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--hrp-navy);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.hrp-port-pill:hover {
+  border-color: var(--hrp-blue);
+  background: #f0f5fa;
+}
+
+.hrp-port-pill.active,
+.hrp-port-pill[aria-pressed="true"] {
+  background: var(--hrp-blue);
+  border-color: var(--hrp-blue);
+  color: #ffffff;
+}
+
+.hrp-port-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.hrp-port-dot.good { background: #0f9d76; }
+.hrp-port-dot.warn { background: #d97706; }
+.hrp-port-dot.failed { background: var(--hrp-red); }
+.hrp-port-dot.unknown { background: #94a3b8; }
+
+.hrp-port-pill.active .hrp-port-dot {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.hrp-port-pill-count {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #eef3f7;
+  color: var(--hrp-navy);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.hrp-port-pill.active .hrp-port-pill-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Operational Quick Filter Buttons */
+html[data-theme="light"] .operational-filter-button {
+  border-radius: 4px !important;
+  border: 1px solid #cfd9e2 !important;
+  background: #ffffff !important;
+  color: var(--hrp-navy) !important;
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  font-size: 11.5px !important;
+}
+
+html[data-theme="light"] .operational-filter-button:hover {
+  background: #f2f6fa !important;
+  border-color: var(--hrp-blue) !important;
+}
+
+html[data-theme="light"] .operational-filter-button[aria-pressed="true"] {
+  background: var(--hrp-blue) !important;
+  border-color: var(--hrp-blue) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .operational-filter-button[data-op-filter="waiting"] {
+  border-color: #e69ea1 !important;
+  box-shadow: inset 3px 0 0 var(--hrp-red) !important;
+}
+
+html[data-theme="light"] .operational-filter-button[data-op-filter="waiting"][aria-pressed="true"] {
+  background: var(--hrp-red) !important;
+  border-color: var(--hrp-red) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="light"] .operational-filter-button[data-op-filter="sailed"][aria-pressed="true"] {
+  background: #475569 !important;
+  border-color: #475569 !important;
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .operational-filter-button[aria-pressed="true"] .operational-filter-count,
+html[data-theme="light"] .operational-filter-button[aria-pressed="true"] span {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .operational-filter-button[aria-pressed="true"] .operational-filter-count {
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+
+/* Inputs, Selects & Banner */
+input:not([type="checkbox"]),
+select,
+textarea {
+  background: #ffffff !important;
+  border: 1px solid #c8d2dc !important;
+  border-radius: 4px !important;
+  color: var(--hrp-ink) !important;
+}
+
+input:not([type="checkbox"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--hrp-blue) !important;
+  outline: 2px solid rgba(0, 54, 113, 0.14) !important;
+}
+
+#feedStatusBanner {
+  background: #f4f8fc !important;
+  border: 1px solid #cfe0f0 !important;
+  border-radius: 4px !important;
+  color: var(--hrp-navy) !important;
+}
+
+#feedStatusBanner.hrp-banner-warn {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #78350f !important;
+}
+
+/* Dense Enterprise Vessel Table */
+thead th {
+  background: #f1f5f8 !important;
+  color: #485866 !important;
+  border-bottom: 1px solid #d5dfe7 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+}
+
+tbody tr {
+  border-bottom: 1px solid #eaedf0 !important;
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:nth-child(even) {
+  background: #fafcfd;
+}
+
+tbody tr[data-record-row] {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: #edf4fb !important;
+}
+
+td {
+  border-bottom-color: #eaedf0 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* High-Contrast Light Badges */
+.hrp-badge-working {
+  background: #e6f6f1 !important;
+  color: #066351 !important;
+  border: 1px solid #b5e3d7 !important;
+}
+.hrp-badge-today {
+  background: #e8f1fb !important;
+  color: #003671 !important;
+  border: 1px solid #bdd4ee !important;
+}
+.hrp-badge-expected {
+  background: #eef2ff !important;
+  color: #3730a3 !important;
+  border: 1px solid #c7d2fe !important;
+}
+.hrp-badge-waiting {
+  background: #fef2f2 !important;
+  color: #b91c1c !important;
+  border: 1px solid #fecaca !important;
+}
+.hrp-badge-sailed {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* Slide-Over Vessel & Berth Detail Drawer (Option B) */
+.hrp-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.36);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hrp-drawer-backdrop[hidden] {
+  display: none !important;
+}
+
+.hrp-drawer-panel {
+  width: min(470px, 100vw);
+  height: 100%;
+  background: #ffffff;
+  border-left: 1px solid var(--hrp-line-strong);
+  border-top: 3px solid var(--hrp-blue);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hrp-drawer-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--hrp-line);
+  background: #f8fafc;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hrp-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.hrp-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hrp-drawer-stat {
+  background: #f7f9fb;
+  border: 1px solid var(--hrp-line);
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+
+.hrp-drawer-stat span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hrp-muted);
+}
+
+.hrp-drawer-stat strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--hrp-navy);
+}
+
+.hrp-drawer-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--hrp-line);
+  background: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+/* Status Toast */
+#toastBox {
+  background: #ffffff !important;
+  color: var(--hrp-navy) !important;
+  border: 1px solid var(--hrp-blue) !important;
+  border-left: 4px solid var(--hrp-blue) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 126" role="img" aria-labelledby="title desc">
+  <title id="title">NanoBerth</title>
+  <desc id="desc">Port grid, vessel route and berth marker</desc>
+  <rect width="126" height="126" rx="28" fill="#003671"/>
+  <path d="M26 32h74M26 60h74M26 88h74" stroke="#9CB7D4" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <path d="M34 24v78M63 24v78M92 24v78" stroke="#9CB7D4" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <path d="M35 88c14-24 25-31 42-35 11-3 18-11 21-25" fill="none" stroke="#DB2F34" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="35" cy="88" r="8" fill="#F7FAFC" stroke="#DB2F34" stroke-width="4"/>
+  <path d="M98 17l9 9-9 9-9-9z" fill="#FFFFFF"/>
+  <path d="M25 103h75l-9 10H38z" fill="#F7FAFC"/>
+</svg>

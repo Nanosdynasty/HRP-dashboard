@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15T10:34:39.118268+05:30",
+  "sources": [
+    {
+      "port_name": "Dahej Port",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '401 Unauthorized' for url 'https://api.meta.ai/v1/responses'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/"
+    },
+    {
+      "port_name": "Haldia Port (SMPK)",
+      "source_url": "https://smportkolkata.shipping.gov.in/smpk/hld/en/berth-position/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "The read operation timed out"
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "source_url": "https://www.kamarajarport.in/vessels-in-port",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '401 Unauthorized' for url 'https://api.meta.ai/v1/responses'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/"
+    },
+    {
+      "port_name": "Chennai Port",
+      "source_url": "https://www.chennaiport.gov.in/api/static/default/vessel_report/pos.pdf",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '401 Unauthorized' for url 'https://api.meta.ai/v1/responses'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/"
+    },
+    {
+      "port_name": "Kakinada Port",
+      "source_url": "https://kakinadaseaports.in/?page_id=64",
+      "status": "date_unverified_or_stale",
+      "row_count": 0
+    },
+    {
+      "port_name": "Karaikal Port",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '401 Unauthorized' for url 'https://api.meta.ai/v1/responses'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/"
+    },
+    {
+      "port_name": "Pipavav Port",
+      "source_url": "https://www.apmterminals.com/en/pipavav/practical-information/timetables-and-schedule",
+      "status": "date_unverified_or_stale",
+      "row_count": 0
+    },
+    {
+      "port_name": "JSW Dharamtar Port",
+      "source_url": "https://www.jsw.in/infrastructure",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Official source redirected to another host"
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "source_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "status": "no_readable_lineup",
+      "row_count": 0
+    },
+    {
+      "port_name": "Mumbai Port",
+      "source_url": "https://mumbaiport.gov.in/showfile.php?lang=1&level=2&ls_id=575&lid=92",
+      "status": "no_readable_lineup",
+      "row_count": 0
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "source_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '401 Unauthorized' for url 'https://api.meta.ai/v1/responses'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/"
+    },
+    {
+      "port_name": "Qingdao Port (China)",
+      "source_url": "https://www.sdport.com.cn/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "timed out"
+    },
+    {
+      "port_name": "Rizhao Port (China)",
+      "source_url": "https://www.rzport.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "timed out"
+    },
+    {
+      "port_name": "Tangshan / Caofeidian Port (China)",
+      "source_url": "https://www.hebport.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '403 Forbidden' for url 'https://www.hebport.com/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    },
+    {
+      "port_name": "Qinhuangdao Port (China)",
+      "source_url": "https://www.hebport.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '403 Forbidden' for url 'https://www.hebport.com/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    },
+    {
+      "port_name": "Huanghua Port (China)",
+      "source_url": "https://www.hebport.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Client error '403 Forbidden' for url 'https://www.hebport.com/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/403"
+    },
+    {
+      "port_name": "Tianjin Port (China)",
+      "source_url": "https://www.ptacn.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "_ssl.c:993: The handshake operation timed out"
+    },
+    {
+      "port_name": "Dalian Port (China)",
+      "source_url": "https://www.portdalian.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "[Errno 11001] getaddrinfo failed"
+    },
+    {
+      "port_name": "Lianyungang Port (China)",
+      "source_url": "https://www.lygport.com.cn/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "_ssl.c:993: The handshake operation timed out"
+    },
+    {
+      "port_name": "Shanghai Port (China)",
+      "source_url": "https://www.portshanghai.com.cn/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "Server error '521 ' for url 'https://www.portshanghai.com.cn/'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/521"
+    },
+    {
+      "port_name": "Ningbo-Zhoushan Port (China)",
+      "source_url": "https://www.nbport.com.cn/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "timed out"
+    },
+    {
+      "port_name": "Guangzhou Port (China)",
+      "source_url": "https://www.gzport.com/",
+      "status": "date_unverified_or_stale",
+      "row_count": 0
+    },
+    {
+      "port_name": "Zhanjiang Port (China)",
+      "source_url": "https://www.zhanjiangport.com/",
+      "status": "source_or_model_error",
+      "row_count": 0,
+      "error": "[Errno 11001] getaddrinfo failed"
+    },
+    {
+      "port_name": "Fangchenggang Port (China)",
+      "source_url": "https://www.bbwport.com/",
+      "status": "date_unverified_or_stale",
+      "row_count": 0
+    },
+    {
+      "port_name": "Qinzhou Port (China)",
+      "source_url": "https://www.bbwport.com/",
+      "status": "date_unverified_or_stale",
+      "row_count": 0
+    }
+  ],
+  "vessels": []
+}

@@ -1,0 +1,610 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15T11:20:20.713559+05:30",
+  "sources": [
+    {
+      "port_name": "Paradip Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "paradip-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/paradip-port",
+      "retrieved_at": "2026-11-04T06:53:55.871471+05:30",
+      "report_date": "2026-09-21",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 7,
+        "anchorage": 4,
+        "expected": 18
+      },
+      "excluded": {
+        "non_dry_cargo": 9,
+        "unnamed": 77,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 44,
+      "sha256": "f31e7f619eb9732c5d0bb886871bbf052e0905191e2941cd24129b765dfc5c36",
+      "rejected_count": 29,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Mundra Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "mundra-port-india",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/mundra-port-india",
+      "retrieved_at": "2026-11-04T06:53:55.871820+05:30",
+      "report_date": "2026-10-30",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 3,
+        "expected": 8
+      },
+      "excluded": {
+        "non_dry_cargo": 27,
+        "unnamed": 7,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 5,
+      "sha256": "cdf2891793f1fa81188f65d7aa37c08158022a2cb47be13181ca5089f3995f62",
+      "rejected_count": 15,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Krishnapatnam Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "krishnapatnam-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/krishnapatnam-port",
+      "retrieved_at": "2026-11-04T06:53:55.872144+05:30",
+      "report_date": "2026-11-03",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 5,
+        "expected": 6
+      },
+      "excluded": {
+        "non_dry_cargo": 2,
+        "unnamed": 15,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 1,
+      "sha256": "36d6b1153de666149b573bb57cfabbd7a8f7cd170521cdafd454818d393c9326",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Dhamra Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "dhamra-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dhamra-port",
+      "retrieved_at": "2026-11-04T06:53:55.872526+05:30",
+      "report_date": "2026-09-25",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 5
+      },
+      "excluded": {
+        "non_dry_cargo": 7,
+        "unnamed": 6,
+        "obsolete_expected": 0,
+        "malformed_quantity": 6
+      },
+      "age_days": 40,
+      "sha256": "7af4d377711672c80221f4d109f87181f865cf46fc0ad1cc5052f5e6ce96c690",
+      "rejected_count": 6,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "kandla-port-deendayal-port-india",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/kandla-port-deendayal-port-india",
+      "retrieved_at": "2026-11-04T06:53:55.872899+05:30",
+      "report_date": "2026-11-02",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 24,
+        "anchorage": 25,
+        "expected": 9
+      },
+      "excluded": {
+        "non_dry_cargo": 100,
+        "unnamed": 7,
+        "obsolete_expected": 0,
+        "malformed_quantity": 2
+      },
+      "age_days": 2,
+      "sha256": "025b03a95360962563f9430318284a5f203d9703f33043e723c05f97f8cbcf34",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Hazira Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "hazira-port-essar-terminal",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/hazira-port-essar-terminal",
+      "retrieved_at": "2026-11-04T06:53:55.873439+05:30",
+      "report_date": "2026-10-02",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 2,
+        "expected": 4
+      },
+      "excluded": {
+        "non_dry_cargo": 3,
+        "unnamed": 1,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 33,
+      "sha256": "21d641023253ee71270b633a2c2083fdd8dcee8e6613f950a405a6c2c0fda06d",
+      "rejected_count": 8,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Hazira Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "hazira-port-adani-terminal",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/hazira-port-adani-terminal",
+      "retrieved_at": "2026-11-04T06:53:56.437242+05:30",
+      "report_date": "2026-10-01",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 8,
+        "expected": 0
+      },
+      "excluded": {
+        "non_dry_cargo": 24,
+        "unnamed": 4,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 34,
+      "sha256": "bbf66705226bc62f777a2ddc63e8e7b1dc8a24a55a9aa27b433e01cb322ea0d2",
+      "rejected_count": 10,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Dahej Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "dahej-port-adani-terminal",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dahej-port-adani-terminal",
+      "retrieved_at": "2026-11-04T06:53:56.440056+05:30",
+      "report_date": "2026-11-03",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "excluded": {
+        "non_dry_cargo": 4,
+        "unnamed": 1,
+        "obsolete_expected": 0,
+        "malformed_quantity": 4
+      },
+      "age_days": 1,
+      "sha256": "f43627080089748da8e98af264d07009a73bf666c0dd49011d59db89785b3cc0",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Dahej Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "dahej-port-dhil-terminal",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dahej-port-dhil-terminal",
+      "retrieved_at": "2026-11-04T06:53:56.487002+05:30",
+      "report_date": null,
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {},
+      "excluded": {},
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Haldia Port (SMPK)",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "haldia-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/haldia-port",
+      "retrieved_at": "2026-11-04T06:53:56.491372+05:30",
+      "report_date": "2026-10-24",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 10,
+        "expected": 7
+      },
+      "excluded": {
+        "non_dry_cargo": 29,
+        "unnamed": 34,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 11,
+      "sha256": "35a5072c3b67255aeadc09f57eb26ab555ea238f3f8a3d114690d6b0003de1e3",
+      "rejected_count": 21,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Mormugao Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "goa-port-mormugao",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/goa-port-mormugao",
+      "retrieved_at": "2026-11-04T06:53:56.502100+05:30",
+      "report_date": "2026-10-24",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 1
+      },
+      "excluded": {
+        "non_dry_cargo": 9,
+        "unnamed": 14,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 11,
+      "sha256": "4cc70c6331b0fa818c7ac5d196ecd1199e8b65295b9d0a01dd91f1f940d8e452",
+      "rejected_count": 6,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "ennor-kamrajar-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/ennor-kamrajar-port",
+      "retrieved_at": "2026-11-04T06:53:56.506294+05:30",
+      "report_date": "2026-11-03",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "excluded": {
+        "non_dry_cargo": 7,
+        "unnamed": 9,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 1,
+      "sha256": "48835ccb9f5f44e44fbf37447933769a1e22d327f81e5a96bb1b9635ecb5bb58",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Chennai Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "chennai-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/chennai-port",
+      "retrieved_at": "2026-11-04T06:53:56.740608+05:30",
+      "report_date": "2026-11-03",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 3
+      },
+      "excluded": {
+        "non_dry_cargo": 10,
+        "unnamed": 14,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 1,
+      "sha256": "5afbc09c71e1d71a72711699c9cd03bb132bcbca46f859fcc5ed343da248b99e",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Gangavaram Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "gangavaram-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/gangavaram-port",
+      "retrieved_at": "2026-11-04T06:53:56.789637+05:30",
+      "report_date": "2026-10-06",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 0,
+        "expected": 5
+      },
+      "excluded": {
+        "non_dry_cargo": 3,
+        "unnamed": 9,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 29,
+      "sha256": "f06e17b1581359eec59f21ed25837d053cebac3c1e92db6834d6eab378f13c73",
+      "rejected_count": 8,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Kakinada Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "kakinada-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/kakinada-port",
+      "retrieved_at": "2026-11-04T06:53:57.030814+05:30",
+      "report_date": "2026-09-30",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 4,
+        "anchorage": 1,
+        "expected": 3
+      },
+      "excluded": {
+        "non_dry_cargo": 12,
+        "unnamed": 4,
+        "obsolete_expected": 0,
+        "malformed_quantity": 1
+      },
+      "age_days": 35,
+      "sha256": "64712c21e3cc3b650b1251c5891d07fdcb52027b0a994b4d2e3d41fccfae0513",
+      "rejected_count": 8,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Karaikal Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "karaikal-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/karaikal-port",
+      "retrieved_at": "2026-11-04T06:53:57.034602+05:30",
+      "report_date": "2026-11-03",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 1,
+        "anchorage": 0,
+        "expected": 4
+      },
+      "excluded": {
+        "non_dry_cargo": 1,
+        "unnamed": 8,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 1,
+      "sha256": "6a3fb6531ef152e233a1566cac0e1a83ba798d0ee373ceecc8f8f2cd7c6c6a01",
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Pipavav Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "pipavav-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/pipavav-port",
+      "retrieved_at": "2026-11-04T06:53:57.035881+05:30",
+      "report_date": "2026-10-02",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 2,
+        "anchorage": 1,
+        "expected": 2
+      },
+      "excluded": {
+        "non_dry_cargo": 10,
+        "unnamed": 1,
+        "obsolete_expected": 0,
+        "malformed_quantity": 3
+      },
+      "age_days": 33,
+      "sha256": "f1d3c8b937871c7ceb8fd2ec896b0f29293e6da394055a0ccf8d2a333a6bbfda",
+      "rejected_count": 5,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "JSW Dharamtar Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "dharamtar-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dharamtar-port",
+      "retrieved_at": "2026-11-04T06:53:57.042193+05:30",
+      "report_date": "2026-09-30",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 0,
+        "anchorage": 3,
+        "expected": 0
+      },
+      "excluded": {
+        "non_dry_cargo": 20,
+        "unnamed": 2,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 35,
+      "sha256": "b76aef02bc27dae10ad8d695420d6fbfe47b42106e46c28d0bfaca973d1960b5",
+      "rejected_count": 3,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "New Mangalore Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "new-mangalore-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/new-mangalore-port",
+      "retrieved_at": "2026-11-04T06:53:57.048610+05:30",
+      "report_date": "2026-10-01",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 3,
+        "anchorage": 3,
+        "expected": 3
+      },
+      "excluded": {
+        "non_dry_cargo": 36,
+        "unnamed": 4,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 34,
+      "sha256": "65a17d37bd442e5ee3bff02b9f01759943145d94ca4d8604e33a92bcda1163a9",
+      "rejected_count": 9,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Visakhapatnam Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "visakhapatnam-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/visakhapatnam-port",
+      "retrieved_at": "2026-11-04T06:53:57.272883+05:30",
+      "report_date": "2026-10-06",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 14,
+        "anchorage": 0,
+        "expected": 22
+      },
+      "excluded": {
+        "non_dry_cargo": 12,
+        "unnamed": 21,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 29,
+      "sha256": "351fc9370230f82e1877a252cca776668c34c289e4ab03d6196e565dbe59f125",
+      "rejected_count": 36,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "tuticorin-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/tuticorin-port",
+      "retrieved_at": "2026-11-04T06:53:57.275299+05:30",
+      "report_date": "2026-10-02",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 5,
+        "anchorage": 0,
+        "expected": 9
+      },
+      "excluded": {
+        "non_dry_cargo": 16,
+        "unnamed": 3,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 33,
+      "sha256": "f6acb5d7333cec03575e961e1555eb0b39b807650a58cc236563d9769256ccd0",
+      "rejected_count": 14,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Mumbai Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "mumbai-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/mumbai-port",
+      "retrieved_at": "2026-11-04T06:53:57.277035+05:30",
+      "report_date": "2026-08-17",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 12,
+        "anchorage": 0,
+        "expected": 0
+      },
+      "excluded": {
+        "non_dry_cargo": 3,
+        "unnamed": 2,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 79,
+      "sha256": "a1aede94a265709c5a1d1b3c07281465eb3ebe3cde5d8af8ec8c7a263776e953",
+      "rejected_count": 12,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "provider": "V-Ocean",
+      "source_type": "third-party",
+      "source_scope": "gopalpur-port",
+      "source_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/gopalpur-port",
+      "retrieved_at": "2026-11-04T06:53:57.280132+05:30",
+      "report_date": "2026-09-30",
+      "status": "error",
+      "record_count": 0,
+      "section_counts": {
+        "berth": 0,
+        "anchorage": 0,
+        "expected": 0
+      },
+      "excluded": {
+        "non_dry_cargo": 3,
+        "unnamed": 3,
+        "obsolete_expected": 0,
+        "malformed_quantity": 0
+      },
+      "age_days": 35,
+      "sha256": "02c0611abb6c1d3412ad6f45356523fd9740bd4011b45843f06d2d5adeb34e4f",
+      "rejected_count": 0,
+      "note": "Public V-Ocean refresh failed: V-Ocean public read-only client unavailable",
+      "last_attempt": "2026-12-15T11:20:20.713559+05:30"
+    }
+  ],
+  "vessels": []
+}

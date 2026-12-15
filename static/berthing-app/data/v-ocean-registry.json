@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "provider": "V-Ocean",
+  "base_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/",
+  "ports": [
+    {"port_name":"Paradip Port","slugs":["paradip-port"]},
+    {"port_name":"Mundra Port","slugs":["mundra-port-india"]},
+    {"port_name":"Krishnapatnam Port","slugs":["krishnapatnam-port"]},
+    {"port_name":"Dhamra Port","slugs":["dhamra-port"]},
+    {"port_name":"Deendayal Port (Kandla / Tuna)","slugs":["kandla-port-deendayal-port-india"]},
+    {"port_name":"Hazira Port","slugs":["hazira-port-essar-terminal","hazira-port-adani-terminal"]},
+    {"port_name":"Dahej Port","slugs":["dahej-port-adani-terminal","dahej-port-dhil-terminal"]},
+    {"port_name":"Haldia Port (SMPK)","slugs":["haldia-port"]},
+    {"port_name":"Mormugao Port","slugs":["goa-port-mormugao"]},
+    {"port_name":"Kamarajar Port (Ennore)","slugs":["ennor-kamrajar-port"]},
+    {"port_name":"Chennai Port","slugs":["chennai-port"]},
+    {"port_name":"Gangavaram Port","slugs":["gangavaram-port"]},
+    {"port_name":"Kakinada Port","slugs":["kakinada-port"]},
+    {"port_name":"Karaikal Port","slugs":["karaikal-port"]},
+    {"port_name":"Pipavav Port","slugs":["pipavav-port"]},
+    {"port_name":"JSW Dharamtar Port","slugs":["dharamtar-port"]},
+    {"port_name":"New Mangalore Port","slugs":["new-mangalore-port"]},
+    {"port_name":"Visakhapatnam Port","slugs":["visakhapatnam-port"]},
+    {"port_name":"V.O. Chidambaranar Port (Tuticorin)","slugs":["tuticorin-port"]},
+    {"port_name":"Mumbai Port","slugs":["mumbai-port"]},
+    {"port_name":"Gopalpur Port","slugs":["gopalpur-port"]}
+  ]
+}

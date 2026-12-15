@@ -48,6 +48,7 @@ jobs:
         run: |
           test -f berthing_refresh/scripts/fetch_paradip.py || { echo 'Berthing adapter package is missing from checkout'; exit 1; }
           test -f berthing_refresh/data/v-ocean-registry.json || { echo 'Berthing source registry is missing from checkout'; exit 1; }
+          test -f static/berthing-app/index.html || { echo 'NanoBerth interface is missing from checkout'; exit 1; }
           test -n "$SUPABASE_URL" || { echo 'SUPABASE_URL GitHub Actions secret is missing'; exit 1; }
           test -n "$SUPABASE_SECRET_KEY" || { echo 'SUPABASE_SECRET_KEY GitHub Actions secret is missing'; exit 1; }
 

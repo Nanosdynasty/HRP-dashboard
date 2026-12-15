@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "stale_after_days": 1,
+  "max_success_age_hours": 36,
+  "precedence": [
+    "official-authority",
+    "official-terminal",
+    "last-official-snapshot",
+    "third-party-fallback"
+  ],
+  "ports": [
+    {
+      "port_name": "Paradip Port",
+      "authority": "Paradip Port Authority",
+      "primary_url": "https://paradipport.gov.in/traffic/",
+      "source_type": "official-authority",
+      "adapter": "paradip-pdf",
+      "cadence": "daily"
+    },
+    {
+      "port_name": "Mundra Port",
+      "authority": "Adani Ports",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/mundra-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/mundra-port-india"
+    },
+    {
+      "port_name": "Krishnapatnam Port",
+      "authority": "Adani Krishnapatnam Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/krishnapatnam-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live"
+    },
+    {
+      "port_name": "Dhamra Port",
+      "authority": "Dhamra Port Company",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/dhamra-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dhamra-port"
+    },
+    {
+      "port_name": "Deendayal Port (Kandla / Tuna)",
+      "authority": "Deendayal Port Authority / Adani Tuna Terminal",
+      "primary_url": "https://www.deendayalport.gov.in/berthing-status",
+      "terminal_url": "https://www.adaniports.com/ports-and-terminals/tuna-terminal/vesselschedule",
+      "source_type": "official-authority",
+      "adapter": "deendayal-api-pdf-and-adani",
+      "cadence": "daily"
+    },
+    {
+      "port_name": "Hazira Port",
+      "authority": "Adani Hazira Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/hazira-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live"
+    },
+    {
+      "port_name": "Dahej Port",
+      "authority": "Adani Petronet Dahej Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/dahej-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live"
+    },
+    {
+      "port_name": "Haldia Port (SMPK)",
+      "authority": "Syama Prasad Mookerjee Port",
+      "primary_url": "https://smportkolkata.shipping.gov.in/smpk/hld/en/berth-position/",
+      "source_type": "official-authority",
+      "adapter": "official-html",
+      "cadence": "daily",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/haldia-port"
+    },
+    {
+      "port_name": "Mormugao Port",
+      "authority": "Mormugao Port Authority",
+      "primary_url": "https://mormugaoport.gov.in/business/port-operation-web",
+      "terminal_url": "https://www.adaniports.com/ports-and-terminals/murmugao--terminal/vesselschedule",
+      "source_type": "official-authority",
+      "adapter": "mormugao-official-pdf",
+      "cadence": "daily",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/goa-port-mormugao"
+    },
+    {
+      "port_name": "Kamarajar Port (Ennore)",
+      "authority": "Kamarajar Port Limited",
+      "primary_url": "https://www.kamarajarport.in/vessels-in-port",
+      "terminal_url": "https://www.adaniports.com/ports-and-terminals/ennore-terminal/vesselschedule",
+      "source_type": "official-authority",
+      "adapter": "kamarajar-three-section-html",
+      "cadence": "daily-0600",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/ennor-kamrajar-port"
+    },
+    {
+      "port_name": "Chennai Port",
+      "authority": "Chennai Port Authority",
+      "primary_url": "https://www.chennaiport.gov.in/vessel-at-berth",
+      "document_url": "https://www.chennaiport.gov.in/api/static/default/vessel_report/pos.pdf",
+      "source_type": "official-authority",
+      "adapter": "official-pdf",
+      "cadence": "daily",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/chennai-port"
+    },
+    {
+      "port_name": "Gangavaram Port",
+      "authority": "Adani Gangavaram Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/gangavaram-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/gangavaram-port"
+    },
+    {
+      "port_name": "Kakinada Port",
+      "authority": "Kakinada Seaports",
+      "primary_url": "https://kakinadaseaports.in/?page_id=64",
+      "source_type": "official-terminal",
+      "adapter": "kakinada-schedule-image",
+      "cadence": "daily",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/kakinada-port"
+    },
+    {
+      "port_name": "Karaikal Port",
+      "authority": "Adani Karaikal Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/karaikal-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live"
+    },
+    {
+      "port_name": "Pipavav Port",
+      "authority": "APM Terminals Pipavav",
+      "primary_url": "https://www.apmterminals.com/en/pipavav/practical-information/timetables-and-schedule",
+      "source_type": "official-terminal",
+      "adapter": "official-liner-schedule",
+      "cadence": "weekly",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/pipavav-port",
+      "limitation": "Official public schedule is liner/container-oriented and does not provide an equivalent dry-bulk line-up."
+    },
+    {
+      "port_name": "JSW Dharamtar Port",
+      "authority": "JSW Infrastructure",
+      "primary_url": "https://www.jsw.in/infrastructure",
+      "source_type": "official-terminal",
+      "adapter": "no-public-lineup",
+      "cadence": "unknown",
+      "fallback_url": "https://www.voceanship.com/country/india/vessel-schedule-line-up/dharamtar-port",
+      "limitation": "No public official daily vessel line-up located."
+    },
+    {
+      "port_name": "New Mangalore Port",
+      "authority": "New Mangalore Port Authority",
+      "primary_url": "https://newmangaloreport.gov.in/daily-vessel-position",
+      "source_type": "official-authority",
+      "adapter": "new-mangalore-dated-pdf",
+      "cadence": "daily"
+    },
+    {
+      "port_name": "Visakhapatnam Port",
+      "authority": "Visakhapatnam Port Authority",
+      "primary_url": "https://vpt.shipping.gov.in/Template/navigateTemplate/gnt/QmVydGhz",
+      "source_type": "official-authority",
+      "adapter": "visakhapatnam-berthing-pdf",
+      "cadence": "daily"
+    },
+    {
+      "port_name": "V.O. Chidambaranar Port (Tuticorin)",
+      "authority": "V.O. Chidambaranar Port Authority",
+      "primary_url": "https://www.vocport.gov.in/operations/vessel-position",
+      "source_type": "official-authority",
+      "adapter": "voc-public-api-pdf",
+      "cadence": "daily"
+    },
+    {
+      "port_name": "Mumbai Port",
+      "authority": "Mumbai Port Authority",
+      "primary_url": "https://mumbaiport.gov.in/show_content.php?lang=1&level=1&ls_id=93&lid=93",
+      "document_url": "https://mumbaiport.gov.in/showfile.php?lang=1&level=2&ls_id=575&lid=92",
+      "source_type": "official-authority",
+      "adapter": "official-document-index",
+      "cadence": "daily",
+      "limitation": "The current Indira Dock report has no confirmed dry-bulk calls; tanker and non-bulk cargo are excluded. Princess/Victoria coverage remains under review."
+    },
+    {
+      "port_name": "Gopalpur Port",
+      "authority": "Adani Gopalpur Port",
+      "primary_url": "https://www.adaniports.com/ports-and-terminals/gopalpur-port/vesselschedule",
+      "source_type": "official-terminal",
+      "adapter": "adani-html",
+      "cadence": "live"
+    },
+    {
+      "port_name": "Qingdao Port (China)",
+      "country": "China",
+      "authority": "Shandong Port Group / Qingdao Port",
+      "primary_url": "https://www.sdport.com.cn/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Qingdao",
+      "limitation": "Mainland CN routing / E-Port login required (HTTP ReadTimeout outside CN); CMA & MSA weather alerts active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Rizhao Port (China)",
+      "country": "China",
+      "authority": "Shandong Port Group / Rizhao Port",
+      "primary_url": "https://www.rzport.com/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Rizhao",
+      "limitation": "Mainland CN routing / E-Port login required (HTTP ReadTimeout outside CN); CMA & Shandong MSA alerts active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Tangshan / Caofeidian Port (China)",
+      "country": "China",
+      "authority": "Hebei Port Group",
+      "primary_url": "https://www.hebport.com/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Caofeidian",
+      "limitation": "Cloudflare 403 challenge and enterprise login; no unauthenticated bulk line-up. CMA coastal & alarm feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Qinhuangdao Port (China)",
+      "country": "China",
+      "authority": "Hebei Port Group / Qinhuangdao Port",
+      "primary_url": "https://www.hebport.com/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Qinhuangdao",
+      "limitation": "Cloudflare 403 challenge and enterprise login; no unauthenticated coal line-up. CMA coastal & alarm feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Huanghua Port (China)",
+      "country": "China",
+      "authority": "Hebei Port Group / Cangzhou Bohai",
+      "primary_url": "https://www.hebport.com/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Huanghua",
+      "limitation": "Cloudflare 403 / enterprise portal restriction; no unauthenticated coal line-up. CMA coastal & alarm feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Tianjin Port (China)",
+      "country": "China",
+      "authority": "Tianjin Port E-Commerce / Group",
+      "primary_url": "https://www.ptacn.com/",
+      "source_type": "official-portal",
+      "adapter": "login-gated-edi",
+      "cadence": "manual-portal",
+      "weather_port": "Tianjin",
+      "limitation": "Enterprise EDI / mainland CN routing required (HTTP ReadTimeout outside CN); CMA & METAREA XI feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Dalian Port (China)",
+      "country": "China",
+      "authority": "Liaoning Port Group / Dalian",
+      "primary_url": "https://www.portdalian.com/",
+      "source_type": "official-portal",
+      "adapter": "login-gated-edi",
+      "cadence": "manual-portal",
+      "weather_port": "Dalian",
+      "limitation": "Login-gated EDI / mainland routing required; no public unauthenticated bulk berth sheet. CMA feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Lianyungang Port (China)",
+      "country": "China",
+      "authority": "Lianyungang Port Group",
+      "primary_url": "https://www.lygport.com.cn/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Lianyungang",
+      "limitation": "Mainland CN routing required (HTTP ReadTimeout outside CN); no public line-up feed. CMA feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Shanghai Port (China)",
+      "country": "China",
+      "authority": "Shanghai International Port Group (SIPG)",
+      "primary_url": "https://www.portshanghai.com.cn/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Shanghai",
+      "limitation": "WAF/origin block (HTTP 521) & Easipass login EDI; Shanghai MSA & CMA notices tracked instead. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Ningbo-Zhoushan Port (China)",
+      "country": "China",
+      "authority": "Ningbo-Zhoushan Port Group / NPEDI",
+      "primary_url": "https://www.nbport.com.cn/",
+      "source_type": "official-portal",
+      "adapter": "login-gated-edi",
+      "cadence": "manual-portal",
+      "weather_port": "Ningbo-Zhoushan",
+      "limitation": "Registered NPEDI query / mainland CN routing required; CMA coastal & METAREA XI feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Guangzhou Port (China)",
+      "country": "China",
+      "authority": "Guangzhou Port Group",
+      "primary_url": "https://www.gzport.com/",
+      "source_type": "official-portal",
+      "adapter": "login-gated-edi",
+      "cadence": "manual-portal",
+      "weather_port": "Guangzhou",
+      "limitation": "Registered customer EDI / mainland CN routing required; Guangdong MSA & CMA feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Zhanjiang Port (China)",
+      "country": "China",
+      "authority": "China Merchants / Zhanjiang Port",
+      "primary_url": "https://www.zhanjiangport.com/",
+      "source_type": "official-portal",
+      "adapter": "geo-blocked-or-waf",
+      "cadence": "manual-portal",
+      "weather_port": "Zhanjiang",
+      "limitation": "Mainland CN routing required (HTTP ReadTimeout outside CN); Guangdong MSA & CMA feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Fangchenggang Port (China)",
+      "country": "China",
+      "authority": "Beibu Gulf Port Group",
+      "primary_url": "https://www.bbwport.com/",
+      "source_type": "official-portal",
+      "adapter": "spa-auth-required",
+      "cadence": "manual-portal",
+      "weather_port": "Fangcheng",
+      "limitation": "SPA shell / authenticated E-Port schedule portal; CMA coastal & alarm feeds active. No V-Ocean fallback."
+    },
+    {
+      "port_name": "Qinzhou Port (China)",
+      "country": "China",
+      "authority": "Beibu Gulf Port Group",
+      "primary_url": "https://www.bbwport.com/",
+      "source_type": "official-portal",
+      "adapter": "spa-auth-required",
+      "cadence": "manual-portal",
+      "weather_port": "Qinzhou",
+      "limitation": "SPA shell / authenticated E-Port schedule portal; CMA coastal & alarm feeds active. No V-Ocean fallback."
+    }
+  ]
+}
