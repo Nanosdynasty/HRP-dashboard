@@ -378,7 +378,6 @@ def refresh_berthing_feeds(
         "carried_forward_jobs": sum(1 for j in jobs if j.get("carried_forward")),
         "jobs": jobs,
     }
-    _record_run(upload_dir, report)
     return report
 
 
@@ -428,6 +427,7 @@ class BerthingRefreshManager:
             except Exception as exc:
                 log.warning("Supabase sync after berthing refresh failed: %s", type(exc).__name__)
                 report["supabase_sync"] = {"storage_published": False, "archive_rows": 0, "error": str(exc)[:180]}
+            _record_run(self.upload_dir, report)
             self.last_report = report
             self.last_error = None
             return report
@@ -479,6 +479,7 @@ if __name__ == "__main__":
     run_report = refresh_berthing_feeds(repo_root, uploads_root, include_meta=not cli_args.no_meta, timeout_sec=cli_args.timeout)
     if cli_args.publish:
         run_report["supabase_sync"] = publish_berthing_snapshot(uploads_root)
+    _record_run(uploads_root, run_report)
     print(json.dumps(run_report, ensure_ascii=False))
     if cli_args.publish and not run_report["supabase_sync"].get("storage_available"):
         raise SystemExit("Berthing feeds were not published to Supabase; check the configured URL and secret key")
